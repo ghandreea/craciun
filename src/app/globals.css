@@ -1,26 +1,96 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light dark;
+  --bg: light-dark(#f6f2e9, #1b2421);
+  --paper: light-dark(#fffdf7, #29362e);
+  --panel: light-dark(#fdfbf6, #24302a);
+  --ink: light-dark(#263d33, #f2f1e8);
+  --muted: light-dark(#5f6c63, #c2cfc3);
+  --line: light-dark(#d4d8cb, #536357);
+  --inputline: light-dark(#7a877b, #819687);
+  --green: light-dark(#244e3d, #bfddc8);
+  --ongreen: light-dark(#fff9eb, #183d2b);
+  --red: light-dark(#a3453d, #f2b6aa);
+  --softred: light-dark(#f4e6df, #46352f);
+  --soft: light-dark(#eaf0e7, #344438);
+  --gold: light-dark(#806239, #ecd29d);
+  --sbg: light-dark(#244e3d, #183e30);
+  --shadow: light-dark(#263d3312, #00000022);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-bg: var(--bg);
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-inputline: var(--inputline);
+  --color-green: var(--green);
+  --color-ongreen: var(--ongreen);
+  --color-red: var(--red);
+  --color-softred: var(--softred);
+  --color-soft: var(--soft);
+  --color-gold: var(--gold);
+  --color-sbg: var(--sbg);
+  --color-shadow: var(--shadow);
+  --color-cream: #fff9eb;
+  --color-mist: #e7eee5;
+  --color-sage: #799986;
+  --color-wheat: #f0d8a1;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: Georgia, serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+:where(button, a, input, textarea, select):focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+/* Candy-cane stripes at top and bottom of the letter paper */
+.letter-paper::before,
+.letter-paper::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--red) 0,
+    var(--red) 13px,
+    var(--paper) 13px,
+    var(--paper) 26px,
+    var(--green) 26px,
+    var(--green) 39px,
+    var(--paper) 39px,
+    var(--paper) 52px
+  );
+}
+.letter-paper::before {
+  top: 0;
+}
+.letter-paper::after {
+  bottom: 0;
+}
+
+/* Envelope flap */
+.envart::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: -49px;
+  width: 78px;
+  height: 78px;
+  transform: rotate(45deg);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
 }

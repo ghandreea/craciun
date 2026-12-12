@@ -9,7 +9,7 @@ Aplicația Next.js „Dragă Moșule” din rădăcina repository-ului este prot
 
 ## Stare
 
-Versiunea web a fost publicată cu acces pentru proprietar și salvare comună. Invitațiile pentru vizitatori rămân dezactivate până la activarea paginii de conectare. Trimiterea automată necesită un expeditor verificat; varianta manuală pregătește mesajul în aplicația de e-mail a organizatorului. Niciun e-mail real nu a fost trimis în cadrul testelor.
+Pagina de conectare a versiunii web este publică, iar invitațiile pentru membrii familiei sunt activate. Listele și fotografiile private sunt accesibile doar conturilor membre. Organizatorul poate pregăti o invitație pentru o anumită adresă de e-mail; destinatarul se conectează cu aceeași adresă și acceptă invitația. Trimiterea automată necesită un expeditor verificat; varianta manuală pregătește mesajul în aplicația de e-mail a organizatorului. Niciun e-mail real nu a fost trimis în cadrul testelor.
 
 Datele familiei, cheile, tokenurile invitațiilor și fotografiile private nu sunt incluse în repository. Configurația se păstrează în variabilele securizate ale serviciului de găzduire.
 

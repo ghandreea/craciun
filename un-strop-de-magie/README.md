@@ -31,6 +31,14 @@ Deschide `ios/UnStropDeMagie.xcodeproj` în Xcode și selectează un simulator i
 
 ## Verificări la adăugarea în repository
 
-- Web: 15 teste de autorizare și confidențialitate trecute; build și validare Worker reușite; schema D1 regenerată fără modificarea migrărilor existente; audit npm cu 0 vulnerabilități.
+- Web: 21 teste de autorizare și confidențialitate trecute; build și validare Worker reușite; schema D1 regenerată fără modificarea migrărilor existente; audit npm cu 0 vulnerabilități.
 - Proiectul Next.js anterior: Next.js și eslint-config-next 16.5.1, React și React DOM 19.3.1; generarea tipurilor, verificarea TypeScript și ESLint reușite; audit npm cu 0 vulnerabilități. Configurațiile sale exclud cele două proiecte independente din acest director.
 - iOS: verificate referințele datelor demonstrative și structura resurselor proiectului. Nu s-a rulat o compilare cu SDK iOS.
+
+## Intrarea în aplicație
+
+Utilizatorii își confirmă propriul nume după autentificare, apoi creează o familie sau acceptă o invitație. Invitația cere doar e-mailul, iar profilul persoanei se creează automat la acceptare. Invitațiile primite pot fi găsite și după conectarea directă în aplicație. Un cont poate aparține mai multor familii, cu date separate și selector de familie.
+
+Listele existente fără un cont asociat sunt păstrate ca liste administrate, inclusiv pentru copii. Conturile și cadourile deja salvate sunt păstrate la actualizare. Autentificarea rămâne prin ChatGPT; expedierea automată a e-mailurilor necesită în continuare un expeditor verificat.
+
+Versiunea actuală a trecut 21 de teste de autorizare și integrare a fluxului. Verificarea în browser a folosit date locale de test, iar după publicare au fost verificate datele proprietarului și refuzul accesului anonim.

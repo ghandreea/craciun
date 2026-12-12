@@ -1,0 +1,11 @@
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+execFileSync(process.execPath,['scripts/pack-worker.mjs'],{stdio:'inherit'});
+const source=await readFile(new URL('../worker/index.js',import.meta.url),'utf8');
+const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const portIndex=process.argv.indexOf('--port');
+const hostIndex=process.argv.indexOf('--host');
+const port=Number(portIndex>=0?process.argv[portIndex+1]:process.env.PORT||4173);
+const host=hostIndex>=0?process.argv[hostIndex+1]:'127.0.0.1';
+createServer(async(req,res)=>{try{let body;if(!['GET','HEAD'].includes(req.method)){const chunks=[];for await(const chunk of req)chunks.push(chunk);body=Buffer.concat(chunks);}const headers=new Headers();for(const [key,value]of Object.entries(req.headers))if(value)headers.set(key,Array.isArray(value)?value.join(','):value);const request=new Request(`http://${req.headers.host}${req.url}`,{method:req.method,headers,body});const response=await worker.fetch(request,{},{});res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));}catch(error){console.error(error);res.writeHead(500,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'Nu am putut prelua detaliile. Poți completa manual.'}));}}).listen(port,host,()=>console.log(`Family wishlist preview on ${port}`));

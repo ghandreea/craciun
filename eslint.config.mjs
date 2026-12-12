@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Independent Worker and SwiftUI projects have their own validation.
+    "un-strop-de-magie/**",
   ]),
 ]);
 

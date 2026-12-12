@@ -1,3 +1,7 @@
+# Crăciun · Aplicații pentru cadouri în familie
+
+Versiunea actuală **Un strop de magie** este documentată în [un-strop-de-magie/README.md](un-strop-de-magie/README.md): cod web, autentificare, invitații, stocare comună, teste și proiectul iOS.
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

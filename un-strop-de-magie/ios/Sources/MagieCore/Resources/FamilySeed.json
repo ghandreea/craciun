@@ -1,0 +1,282 @@
+{
+  "version": 3,
+  "current": "andreea",
+  "members": [
+    {
+      "id": "andreea",
+      "name": "Andreea",
+      "familyName": "Popescu",
+      "fullName": "Popescu Andreea",
+      "role": "Mamă · Familia Popescu",
+      "group": "popescu",
+      "color": 0,
+      "day": "",
+      "month": ""
+    },
+    {
+      "id": "alexandru-popescu",
+      "name": "Alexandru",
+      "familyName": "Popescu",
+      "fullName": "Popescu Alexandru",
+      "role": "Tată · Familia Popescu",
+      "group": "popescu",
+      "color": 1,
+      "day": "",
+      "month": ""
+    },
+    {
+      "id": "albert",
+      "name": "Albert",
+      "familyName": "Popescu",
+      "fullName": "Popescu Albert",
+      "role": "Copil · Familia Popescu",
+      "group": "popescu",
+      "color": 2,
+      "day": "",
+      "month": ""
+    },
+    {
+      "id": "aris",
+      "name": "Aris",
+      "familyName": "Popescu",
+      "fullName": "Popescu Aris",
+      "role": "Copil · Familia Popescu",
+      "group": "popescu",
+      "color": 3,
+      "day": "",
+      "month": ""
+    },
+    {
+      "id": "iuliana",
+      "name": "Iuliana",
+      "familyName": "Popescu",
+      "fullName": "Popescu Iuliana",
+      "role": "Bunică paternă",
+      "group": "paterni",
+      "color": 0,
+      "day": "",
+      "month": ""
+    },
+    {
+      "id": "doru",
+      "name": "Doru",
+      "familyName": "Popescu",
+      "fullName": "Popescu Doru",
+      "role": "Bunic patern",
+      "group": "paterni",
+      "color": 1,
+      "day": "",
+      "month": ""
+    },
+    {
+      "id": "gavrila",
+      "name": "Gavrila",
+      "familyName": "Marin",
+      "fullName": "Marin Gavrila",
+      "role": "Bunic matern",
+      "group": "materni",
+      "color": 2,
+      "day": "",
+      "month": ""
+    },
+    {
+      "id": "silvia",
+      "name": "Silvia",
+      "familyName": "Marin",
+      "fullName": "Marin Silvia",
+      "role": "Bunică maternă",
+      "group": "materni",
+      "color": 3,
+      "day": "",
+      "month": ""
+    },
+    {
+      "id": "timea",
+      "name": "Timea",
+      "familyName": "Ionescu",
+      "fullName": "Ionescu Timea",
+      "role": "Sora Andreei",
+      "group": "ionescu",
+      "color": 0,
+      "day": "",
+      "month": ""
+    },
+    {
+      "id": "alexandru-ionescu",
+      "name": "Alexandru",
+      "familyName": "Ionescu",
+      "fullName": "Ionescu Alexandru",
+      "role": "Soțul Timeei",
+      "group": "ionescu",
+      "color": 1,
+      "day": "",
+      "month": ""
+    },
+    {
+      "id": "edy",
+      "name": "Eduard",
+      "nickname": "Edy",
+      "familyName": "Ionescu",
+      "fullName": "Ionescu Eduard",
+      "role": "Copil · Familia Ionescu",
+      "group": "ionescu",
+      "color": 2,
+      "day": "",
+      "month": ""
+    },
+    {
+      "id": "vladut",
+      "name": "Vladut",
+      "familyName": "Ionescu",
+      "fullName": "Ionescu Vladut",
+      "role": "Copil · Familia Ionescu",
+      "group": "ionescu",
+      "color": 3,
+      "day": "",
+      "month": ""
+    }
+  ],
+  "gifts": [
+    {
+      "id": "libris-middle-england-andreea",
+      "owner": "andreea",
+      "title": "Middle England – Jonathan Coe",
+      "note": "Roman · Polirom · ediție în limba română.",
+      "price": null,
+      "url": "https://www.libris.ro/carte/middle-england-jonathan-coe/21597967",
+      "imageUrl": "/assets/middle-england.jpg",
+      "art": "book",
+      "created": 1796860800000,
+      "archived": false
+    },
+    {
+      "id": "g1",
+      "owner": "andreea",
+      "title": "O cutie de acuarele",
+      "note": "Pentru după-amiezile în care mă pierd în culori. Un set de 24 ar fi minunat.",
+      "price": 145,
+      "url": "https://www.emag.ro/search/acuarele+24+culori",
+      "art": "paints",
+      "created": 109,
+      "archived": false
+    },
+    {
+      "id": "g2",
+      "owner": "alexandru-popescu",
+      "title": "Căști pentru playlistul meu",
+      "note": "Fără fir, comode și, dacă se poate, în verde închis.",
+      "price": 349,
+      "url": "https://www.emag.ro/search/casti+wireless",
+      "art": "headphones",
+      "created": 108,
+      "archived": false
+    },
+    {
+      "id": "g3",
+      "owner": "aris",
+      "title": "O aventură din piese LEGO",
+      "note": "Un set cu o mașină de explorare. Cu cât mai multe piese, cu atât mai bine!",
+      "price": 229,
+      "url": "https://www.emag.ro/search/lego+masina",
+      "art": "blocks",
+      "created": 107,
+      "archived": false
+    },
+    {
+      "id": "g4",
+      "owner": "albert",
+      "title": "Încă o poveste de descoperit",
+      "note": "O carte de aventuri, din acelea pe care nu le mai lași din mână.",
+      "price": 65,
+      "url": "https://carturesti.ro/carte",
+      "art": "book",
+      "created": 106,
+      "archived": false
+    },
+    {
+      "id": "g5",
+      "owner": "andreea",
+      "title": "Un parfum cu note lemnoase",
+      "note": "Ceva discret, cu mosc și santal. Mirosurile foarte dulci nu sunt pentru mine.",
+      "price": 210,
+      "url": "https://www.notino.ro/parfumuri/",
+      "art": "perfume",
+      "created": 105,
+      "archived": false
+    },
+    {
+      "id": "g6",
+      "owner": "alexandru-popescu",
+      "title": "O rachetă pentru noi meciuri",
+      "note": "Pentru un început de an cu mai mult timp pe teren.",
+      "price": 199,
+      "url": "https://www.decathlon.ro/toate-sporturile/tenis",
+      "art": "racket",
+      "created": 104,
+      "archived": false
+    },
+    {
+      "id": "g7",
+      "owner": "aris",
+      "title": "Cana mea de ciocolată caldă",
+      "note": "Una mare, verde, numai bună pentru diminețile de vacanță.",
+      "price": 49,
+      "url": "https://carturesti.ro/cani-cesti",
+      "art": "mug",
+      "created": 103,
+      "archived": false
+    },
+    {
+      "id": "g8",
+      "owner": "albert",
+      "title": "Muzică oriunde merg",
+      "note": "O boxă mică pe care s-o iau în excursii. Albastră, dacă găsiți.",
+      "price": 159,
+      "url": "https://www.emag.ro/search/boxa+portabila",
+      "art": "speaker",
+      "created": 102,
+      "archived": false
+    },
+    {
+      "id": "g9",
+      "owner": "andreea",
+      "title": "Ceva moale pentru zile reci",
+      "note": "O eșarfă simplă, într-o nuanță caldă de teracotă.",
+      "price": 89,
+      "url": "https://www.emag.ro/search/esarfa+teracota",
+      "art": "scarf",
+      "created": 101,
+      "archived": false
+    }
+  ],
+  "reservations": [
+    {
+      "id": "r1",
+      "gift": "g2",
+      "buyer": "andreea",
+      "occasion": "Crăciun 2026",
+      "status": "reserved"
+    },
+    {
+      "id": "r2",
+      "gift": "g7",
+      "buyer": "andreea",
+      "occasion": "Crăciun 2026",
+      "status": "bought"
+    },
+    {
+      "id": "r3",
+      "gift": "g5",
+      "buyer": "alexandru-popescu",
+      "occasion": "Crăciun 2026",
+      "status": "reserved"
+    },
+    {
+      "id": "r4",
+      "gift": "g8",
+      "buyer": "alexandru-popescu",
+      "occasion": "Crăciun 2026",
+      "status": "reserved"
+    }
+  ]
+}

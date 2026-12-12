@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">
+    <defs>
+      <filter id="shadow" x="-40%" y="-30%" width="180%" height="190%"><feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#1c3928" flood-opacity=".14"/></filter>
+      <linearGradient id="bottle" x1="0" x2="1" y1="0" y2=".3"><stop stop-color="#b87b30"/><stop offset=".25" stop-color="#e4b85b"/><stop offset=".55" stop-color="#b68235"/><stop offset=".8" stop-color="#e4bb65"/><stop offset="1" stop-color="#90642c"/></linearGradient>
+      <linearGradient id="green" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#517164"/><stop offset="1" stop-color="#233e33"/></linearGradient>
+      <linearGradient id="clay" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#c98d77"/><stop offset="1" stop-color="#a66450"/></linearGradient>
+      <linearGradient id="paper" x1="0" x2="1"><stop stop-color="#f6f1e4"/><stop offset="1" stop-color="#e8e2d4"/></linearGradient>
+      <pattern id="knit" width="11" height="12" patternUnits="userSpaceOnUse"><path d="m1 1 4 5-4 5m10-10L7 6l4 5" fill="none" stroke="#e1ab94" stroke-width="1" opacity=".55"/></pattern>
+      <pattern id="mesh" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.2" fill="#718d9e" opacity=".6"/></pattern>
+    </defs>
+    <rect width="600" height="400" fill="#eee9f2"/>
+    <circle cx="480" cy="20" r="250" fill="#fff" opacity=".16"/>
+    <ellipse cx="302" cy="333" rx="110" ry="13" fill="#786681" opacity=".1"/>
+<g transform="rotate(12 300 207)" filter="url(#shadow)"><path d="M219 89h163v243H219z" fill="#b2a1b9"/><path d="m226 81 154 4v238l-154-4Z" fill="url(#paper)"/><path d="M211 77h163v240H211z" fill="#899c89"/><path d="M211 77h12v240h-12z" fill="#6c856e"/><rect x="235" y="98" width="116" height="192" rx="1" fill="none" stroke="#cfd9be" stroke-width="1"/><text x="293" y="136" text-anchor="middle" fill="#edf0d8" font-family="Georgia,serif" font-size="14" letter-spacing="3">MICI</text><text x="293" y="160" text-anchor="middle" fill="#edf0d8" font-family="Georgia,serif" font-size="19">AVENTURI</text><text x="293" y="182" text-anchor="middle" fill="#edf0d8" font-family="Georgia,serif" font-size="13" font-style="italic">mari descoperiri</text><circle cx="314" cy="219" r="13" fill="#e0cf9f"/><path d="m240 271 32-48 18 27 16-18 42 39Z" fill="#c6d0ad"/><path d="m255 271 19-30 20 30Z" fill="#6c846f"/><path d="M239 304h109" stroke="#c9d3bb"/><path d="M241 325h129m-129 3h129" stroke="#d1cabd" stroke-width="1"/></g>
+    </svg>

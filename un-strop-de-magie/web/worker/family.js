@@ -100,13 +100,57 @@ function stateFor(account,family,connected){
   const source=family.state,me=account.member_id;
   const editable=source.members.filter(m=>m.id===me||account.role==='owner'&&!connected.has(m.id)).map(m=>m.id);
   return {version:5,current:me,revision:family.revision,family:{id:family.id,name:family.name},role:account.role,editableMemberIds:editable,
+    cleanupSummary:account.role==='owner'?{members:source.members.filter(m=>m.id!==me).length,gifts:source.gifts.filter(g=>g.owner!==me).length,exchanges:source.santaExchanges.length}:null,
+    canUndoCleanup:account.role==='owner'&&!!source.cleanup?.previous&&source.cleanup.revision===family.revision,
     members:source.members.map(m=>({...m,kind:connected.has(m.id)?'member':'list'})),
     gifts:source.gifts.filter(g=>!g.archived||editable.includes(g.owner)||source.reservations.some(r=>r.gift===g.id&&r.buyer===me)),
     reservations:source.reservations.filter(r=>source.gifts.some(g=>g.id===r.gift&&g.owner!==me&&(!g.archived||r.buyer===me))).map(r=>r.buyer===me?r:{id:'reserved-'+r.gift,gift:r.gift,buyer:null,status:'reserved',occasion:''}),
     santaExchanges:source.santaExchanges.filter(e=>e.createdBy===me||e.participants.includes(me)).map(({assignments,...e})=>({...e,assignments:assignments?{}:null}))};
 }
 async function readFamily(account,env){const family=await familyFor(account,env);return stateFor(account,family,await membershipIds(account.family_id,env));}
+// Keep recovery data server-side. The public DTO exposes only a summary and
+// whether undo is still possible; membership emails and Santa assignments stay private.
+async function cleanupFamily(account,env,input){
+  ownerOnly(account);
+  const db=database(env),family=await familyFor(account,env),me=account.member_id;
+  requireValue(family.owner_user_id===account.user_id,'Doar organizatorul poate administra familia.',403);
+  requireValue(Number.isInteger(input.revision)&&input.revision===family.revision,'Lista s-a schimbat pe alt dispozitiv. Încearcă din nou.',409,'stale_revision');
+  const id=crypto.randomUUID(),revision=family.revision+1,now=Date.now();
+  const changed="EXISTS (SELECT 1 FROM families WHERE id = ? AND revision = ? AND json_extract(state_json, '$.cleanup.id') = ?)";
+  let state,statements,connected;
+  if(input.action==='family-cleanup'){
+    const person=family.state.members.find(m=>m.id===me);requireValue(person,'Profilul tău nu este disponibil.',409);
+    const [accounts,legacy]=await db.batch([
+      db.prepare('SELECT user_id, member_id, email, role, joined_at FROM family_memberships WHERE family_id = ? AND user_id != ?').bind(account.family_id,account.user_id),
+      db.prepare('SELECT user_id, migrated_at FROM family_accounts WHERE family_id = ? AND user_id != ?').bind(account.family_id,account.user_id)
+    ]);
+    const previous={members:family.state.members,gifts:family.state.gifts,reservations:family.state.reservations,santaExchanges:family.state.santaExchanges};
+    state={members:[person],gifts:previous.gifts.filter(g=>g.owner===me),reservations:[],santaExchanges:[],cleanup:{id,revision,createdAt:now,previous,accounts:accounts.results,legacy:legacy.results}};
+    connected=new Set([me]);
+    statements=[
+      db.prepare('DELETE FROM family_memberships WHERE family_id = ? AND user_id != ? AND '+changed).bind(account.family_id,account.user_id,account.family_id,revision,id),
+      db.prepare('UPDATE family_accounts SET migrated_at = COALESCE(migrated_at, ?) WHERE family_id = ? AND user_id != ? AND '+changed).bind(now,account.family_id,account.user_id,account.family_id,revision,id),
+      db.prepare("UPDATE invitations SET status = 'revoked' WHERE family_id = ? AND status != 'revoked' AND "+changed).bind(account.family_id,account.family_id,revision,id)
+    ];
+  }else{
+    const backup=family.state.cleanup;
+    requireValue(backup?.previous&&backup.revision===family.revision,'Nu mai poți anula ștergerea după alte modificări în familie.',409,'cleanup_changed');
+    state={...backup.previous,cleanup:{id,restored:true}};
+    connected=new Set([me,...backup.accounts.map(a=>a.member_id)]);
+    statements=[
+      db.prepare("INSERT INTO family_memberships (family_id, user_id, member_id, email, role, joined_at) SELECT ?, json_extract(value, '$.user_id'), json_extract(value, '$.member_id'), json_extract(value, '$.email'), json_extract(value, '$.role'), json_extract(value, '$.joined_at') FROM json_each(?) WHERE "+changed).bind(account.family_id,JSON.stringify(backup.accounts),account.family_id,revision,id),
+      db.prepare("UPDATE family_accounts SET migrated_at = (SELECT json_extract(value, '$.migrated_at') FROM json_each(?) WHERE json_extract(value, '$.user_id') = family_accounts.user_id) WHERE family_id = ? AND migrated_at = ? AND user_id IN (SELECT json_extract(value, '$.user_id') FROM json_each(?)) AND "+changed).bind(JSON.stringify(backup.legacy),account.family_id,backup.createdAt,JSON.stringify(backup.legacy),account.family_id,revision,id)
+    ];
+  }
+  const results=await db.batch([
+    db.prepare('UPDATE families SET state_json = ?, revision = revision + 1 WHERE id = ? AND revision = ?').bind(serializeState(state),account.family_id,family.revision),
+    ...statements
+  ]);
+  requireValue(results[0].meta.changes===1,'Lista s-a schimbat între timp. Încearcă din nou.',409,'stale_revision');
+  return stateFor(account,{...family,revision,state},connected);
+}
 async function mutateFamily(account,env,input){
+  if(['family-cleanup','family-cleanup-undo'].includes(input.action))return cleanupFamily(account,env,input);
   const db=database(env),family=await familyFor(account,env),connected=await membershipIds(account.family_id,env);
   requireValue(Number.isInteger(input.revision)&&input.revision===family.revision,'Lista s-a schimbat pe alt dispozitiv. Încearcă din nou.',409,'stale_revision');
   const state=family.state,me=account.member_id,canEdit=id=>id===me||account.role==='owner'&&!connected.has(id);

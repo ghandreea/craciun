@@ -108,3 +108,77 @@ test('automatic mail is confirmed only after provider success and uses an idempo
 test('provider failure remains failed and retrying an uncertain send does not fabricate success',async()=>{
   const f=await fixture();f.env.RESEND_API_KEY='test-only-not-real';f.env.INVITE_FROM='Family <invite@example.com>';const realFetch=globalThis.fetch;globalThis.fetch=async()=>new Response(JSON.stringify({message:'Not allowed'}),{status:403});try{const r=await f.call('/api/invitations/create',owner,{email:alex.email,requestId:crypto.randomUUID(),delivery:'email'});assert.equal(r.status,502);assert.equal((await f.call('/api/invitations')).data.invitations[0].status,'failed');}finally{globalThis.fetch=realFetch}
 });
+
+test('family cleanup keeps the signed-in organizer and own gifts, and revokes every other grant',async()=>{
+  const f=await fixture(),familyId=f.selected[owner.id],own=(await f.state()).current;
+  const a=await f.join(alex,'Alex'),b=await f.join(timea,'Timea');
+  await f.action(owner,'gift-save',{gift:{title:'Keep my gift',url:'https://shop.example/keep'}});
+  const ownGift=(await f.state()).gifts.find(g=>g.owner===own);
+  await f.action(alex,'reserve',{id:ownGift.id,occasion:'Private occasion'});
+  await f.action(alex,'gift-save',{gift:{title:'Other gift',url:'https://shop.example/other'}});
+  const added=await f.action(owner,'member-add',{name:'Managed list'}),list=added.data.members.find(m=>m.kind==='list');
+  await f.action(owner,'gift-save',{owner:list.id,gift:{title:'Managed gift',url:'https://shop.example/list'}});
+  await f.action(owner,'santa-create',{name:'Exchange',date:'2026-12-25',budget:100,participants:[own,a.memberId,b.memberId]});
+  await f.invite('pending@example.com');
+  const otherFamily=await f.create(timea,'Unrelated family');
+  const unrelated=f.env.DB.sqlite.prepare('SELECT * FROM families WHERE id = ?').get(otherFamily);
+  const before=await f.state(),r=await f.call('/api/family/action',owner,{action:'family-cleanup',revision:before.revision,keepMemberId:a.memberId});
+  assert.equal(r.status,200,JSON.stringify(r.data));assert.deepEqual(r.data.members.map(m=>m.id),[own]);assert.deepEqual(r.data.gifts,[ownGift]);assert.deepEqual(r.data.reservations,[]);assert.deepEqual(r.data.santaExchanges,[]);assert.equal(r.data.canUndoCleanup,true);
+  assert.ok(!JSON.stringify(r.data).includes('pending@example.com'));assert.equal(r.data.cleanup,undefined);
+  assert.equal((await f.call('/api/family',alex)).status,403);
+  assert.equal((await f.call('/api/family',timea,undefined,{'X-Magie-Family':familyId})).status,403);
+  assert.equal(f.env.DB.sqlite.prepare('SELECT COUNT(*) AS n FROM family_memberships WHERE family_id = ?').get(familyId).n,1);
+  assert.equal(f.env.DB.sqlite.prepare("SELECT COUNT(*) AS n FROM invitations WHERE family_id = ? AND status != 'revoked'").get(familyId).n,0);
+  assert.deepEqual(f.env.DB.sqlite.prepare('SELECT * FROM families WHERE id = ?').get(otherFamily),unrelated);
+  assert.equal((await f.call('/api/family',timea)).status,200);
+  assert.equal(f.env.DB.sqlite.prepare('SELECT COUNT(*) AS n FROM user_profiles').get().n,3);
+});
+test('cleanup undo restores the exact family records and memberships, but keeps old invitation links cancelled',async()=>{
+  const f=await fixture(),a=await f.join(alex,'Alex');
+  await f.action(alex,'gift-save',{gift:{title:'Saved gift',url:'https://shop.example/saved'}});
+  const pending=await f.invite(timea.email),familyId=f.selected[owner.id];
+  const previous=JSON.parse(f.env.DB.sqlite.prepare('SELECT state_json FROM families WHERE id = ?').get(familyId).state_json);
+  const grants=f.env.DB.sqlite.prepare('SELECT * FROM family_memberships WHERE family_id = ? ORDER BY user_id').all(familyId);
+  assert.equal((await f.action(owner,'family-cleanup')).status,200);
+  const undone=await f.action(owner,'family-cleanup-undo');assert.equal(undone.status,200,JSON.stringify(undone.data));assert.equal(undone.data.canUndoCleanup,false);
+  const restored=JSON.parse(f.env.DB.sqlite.prepare('SELECT state_json FROM families WHERE id = ?').get(familyId).state_json);
+  for(const key of ['members','gifts','reservations','santaExchanges'])assert.deepEqual(restored[key],previous[key]);
+  assert.deepEqual(f.env.DB.sqlite.prepare('SELECT * FROM family_memberships WHERE family_id = ? ORDER BY user_id').all(familyId),grants);
+  assert.equal((await f.state(alex)).current,a.memberId);
+  await f.profile(timea,'Timea');assert.equal((await f.call('/api/invitations/accept',timea,{id:pending.id})).status,410);
+  assert.equal((await f.action(owner,'family-cleanup-undo')).status,409);
+});
+test('cleanup is owner-only and stale or unauthorized requests change no family data',async()=>{
+  const f=await fixture();await f.join(alex,'Alex');const s=await f.state(),db=f.env.DB.sqlite;
+  const snapshot=()=>({families:db.prepare('SELECT * FROM families').all(),accounts:db.prepare('SELECT * FROM family_memberships').all(),invites:db.prepare('SELECT * FROM invitations').all()});
+  const before=snapshot();
+  assert.equal((await f.call('/api/family/action',null,{action:'family-cleanup',revision:s.revision})).status,401);
+  for(const action of ['family-cleanup','family-cleanup-undo'])assert.equal((await f.call('/api/family/action',alex,{action,revision:s.revision})).status,403);
+  assert.equal((await f.call('/api/family/action',owner,{action:'family-cleanup',revision:s.revision-1})).status,409);
+  assert.deepEqual(snapshot(),before);
+});
+test('undo cannot overwrite changes made after cleanup',async()=>{
+  const f=await fixture();await f.join(alex,'Alex');await f.action(owner,'family-cleanup');
+  const saved=await f.action(owner,'gift-save',{gift:{title:'New gift after cleanup',url:'https://shop.example/new'}});assert.equal(saved.data.canUndoCleanup,false);
+  assert.equal((await f.action(owner,'family-cleanup-undo')).data.code,'cleanup_changed');
+  const current=await f.state();assert.equal(current.members.length,1);assert.equal(current.gifts[0].title,'New gift after cleanup');assert.equal((await f.call('/api/family',alex)).status,403);
+});
+test('cleanup and invitation acceptance cannot leave an orphaned member or resurrect cancelled access',async()=>{
+  const f=await fixture(),i=await f.invite(alex.email);await f.profile(alex,'Alex');const s=await f.state();
+  const [clean,join]=await Promise.all([
+    f.call('/api/family/action',owner,{action:'family-cleanup',revision:s.revision}),
+    f.call('/api/invitations/accept',alex,{id:i.id})
+  ]);
+  assert.ok([200,409].includes(clean.status),JSON.stringify(clean));assert.ok([200,410].includes(join.status),JSON.stringify(join));
+  const current=await f.state(),grants=f.env.DB.sqlite.prepare('SELECT member_id FROM family_memberships WHERE family_id = ?').all(f.selected[owner.id]);
+  assert.equal(current.members.length,grants.length);assert.ok(grants.every(g=>current.members.some(m=>m.id===g.member_id)));
+  if(clean.status===200){assert.equal(join.status,410);assert.equal(current.members.length,1);}else{assert.equal(join.status,200);assert.equal(current.members.length,2);}
+});
+test('cleanup disables unmigrated legacy access and undo restores its previous state',async()=>{
+  const f=await fixture({legacy:true});f.env.DB.sqlite.prepare('INSERT INTO family_accounts (user_id, family_id, member_id, email, role, joined_at) VALUES (?, ?, ?, ?, ?, 10)').run(alex.id,'family','old-alex',alex.email,'member');
+  await f.call('/api/account/prepare',owner,{});await f.action(owner,'family-cleanup');
+  await f.call('/api/account/prepare',alex,{});assert.equal((await f.call('/api/session',alex)).data.memberships.length,0);
+  assert.equal((await f.action(owner,'family-cleanup-undo')).status,200);
+  assert.equal(f.env.DB.sqlite.prepare('SELECT migrated_at FROM family_accounts WHERE user_id = ?').get(alex.id).migrated_at,null);
+  await f.call('/api/account/prepare',alex,{});assert.equal((await f.call('/api/session',alex)).data.memberships.length,1);
+});

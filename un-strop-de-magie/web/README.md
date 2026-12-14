@@ -13,6 +13,12 @@ The organizer enters only an email address. No pre-created person is selected an
 
 Existing account grants upgrade once through an authenticated POST. This preserves family documents, gift ownership, reservations, birthdays, old private-image URLs and the authenticated member's original identity. Existing profiles without a connected account remain separate managed lists. Organizers can add or edit a managed list, including a child's list, without creating an account. They cannot edit another connected member's wishes. No profile is adopted by matching a name.
 
+## Removing test profiles
+
+In **Acces familie**, the organizer can choose **Șterge ceilalți membri** to retain only their signed-in profile and its gifts. The server removes the other family memberships and lists, their gifts, reservations and Secret Santa groups, and cancels existing invitation links. It leaves accounts and records belonging to other families untouched. Old, unmigrated grants are disabled so deleted test profiles cannot return on the next sign-in.
+
+The operation and its recovery snapshot are saved atomically with a family revision check. **Anulează ultima ștergere** restores the previous family records and memberships until a later family edit makes recovery unsafe; cancelled invitation links stay cancelled. Recovery data is server-only and never appears in family responses. After cleanup, there is no demo seeding: profiles are added only when invited people sign in, confirm their own name and accept, or when an organizer explicitly creates a managed list.
+
 ## Invitations
 
 Invitations are bound to a verified email, expire after three days, and can be cancelled by the organizer. Tokens are hashed in D1 and travel in a URL fragment. A signed-in recipient with that verified email may also accept a pending invitation from their inbox in the app without copying the token. Repeated and concurrent acceptance cannot duplicate the person or overwrite another joining member.
@@ -65,7 +71,7 @@ The separate native SwiftUI project is an earlier local prototype. It does not y
 
 ## Validation and local preview
 
-`npm test` runs 21 SQLite-backed tests covering fresh accounts, family creation, direct and linked invitations, private profile creation, replay/concurrent acceptance, existing-data upgrade, removed-member access, multiple-family isolation, reservations, images, CSRF, Secret Santa and provider failures. Provider responses are mocked.
+`npm test` runs 27 SQLite-backed tests covering fresh accounts, family creation, direct and linked invitations, private profile creation, replay/concurrent acceptance, existing-data upgrade, removed-member access, multiple-family isolation, reservations, images, CSRF, Secret Santa and provider failures. Provider responses are mocked.
 
 `npm run dev` runs the local Node server. Without explicit test configuration, it has no production identity, credentials or records. Browser QA can opt into disposable fixture identities by creating the ignored file `.sites-runtime/qa-enabled` with the value `on`. Only the development server reads that switch and adds a visible test banner. Its in-memory database applies all migrations. The production Worker never imports the fixture server, accepts a fixture cookie, or serves its test routes.
 

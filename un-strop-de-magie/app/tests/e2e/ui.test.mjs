@@ -103,17 +103,15 @@ test("acceptance scenarios in the browser", { timeout: 240_000 }, async (t) => {
     await A.screenshot({ path: `${SHOTS}/01-desktop-empty-family.png` });
   });
 
-  await t.test("import failure keeps the URL and allows manual entry with an uploaded image", async () => {
+  await t.test("automatic import failure keeps the URL and allows a title plus an uploaded image", async () => {
     await A.getByRole("button", { name: "Adaugă cadou" }).first().click();
     const dialog = A.getByRole("dialog");
     await dialog.getByLabel("Link produs").fill("http://127.0.0.1/produs-intern");
-    await dialog.getByRole("button", { name: "Importă" }).click();
     await dialog.getByText("Acest link nu poate fi deschis de server.").waitFor();
     assert.equal(await dialog.getByLabel("Link produs").inputValue(), "http://127.0.0.1/produs-intern");
     assert.ok(await dialog.getByRole("img", { name: "Fără imagine" }).isVisible(), "placeholder, not an invented image");
     await dialog.getByLabel("Titlu").fill("Fular din lână");
-    await dialog.getByLabel("Preț (opțional)").fill("89,50");
-    await dialog.getByLabel("Mărime, culoare sau variantă").fill("Verde închis");
+    assert.equal(await dialog.getByLabel(/Preț/).count(), 0, "no price field");
     await dialog.locator("#g-file").setInputFiles({ name: "fular.png", mimeType: "image/png", buffer: png(320, 240) });
     await dialog.getByRole("img", { name: "Previzualizare imagine" }).waitFor();
     await dialog.getByRole("button", { name: "Salvează" }).click();
@@ -122,7 +120,6 @@ test("acceptance scenarios in the browser", { timeout: 240_000 }, async (t) => {
     await card.locator(".gift-media img").waitFor();
     const src = await card.locator(".gift-media img").getAttribute("src");
     assert.match(src, /\/storage\/v1\/object\/sign\/gift-images\//, "uploaded image is served through a signed URL");
-    assert.match(await card.innerText(), /89,50 lei/);
   });
 
   await t.test("a gift without image shows the neutral placeholder (≤ 44 px icon) in a 260 px container", async () => {
@@ -259,6 +256,7 @@ test("acceptance scenarios in the browser", { timeout: 240_000 }, async (t) => {
     await A.getByRole("button", { name: "Fă tragerea la sorți" }).click();
     await A.getByRole("dialog").getByRole("button", { name: "Fă tragerea" }).click();
     await A.getByText("Tragerea la sorți a fost făcută").waitFor();
+    await A.getByRole("button", { name: "Fă tragerea la sorți" }).waitFor({ state: "detached", timeout: 5000 });
     assert.equal(await A.getByRole("button", { name: "Fă tragerea la sorți" }).count(), 0, "cannot draw twice");
     const names = { [ana.name]: A, [bogdan.name]: B, [carmen.name]: C };
     const got = {};
@@ -266,6 +264,7 @@ test("acceptance scenarios in the browser", { timeout: 240_000 }, async (t) => {
       await page.goto(`${APP}/#secret-santa`);
       await page.reload();
       await page.getByRole("button", { name: /Descoperă cui faci cadou/ }).click();
+      await page.locator(".reveal").filter({ hasText: /\S/ }).waitFor();
       const r = (await page.locator(".reveal").innerText()).trim();
       assert.notEqual(r, name);
       got[name] = r;

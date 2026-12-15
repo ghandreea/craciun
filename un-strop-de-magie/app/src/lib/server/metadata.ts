@@ -109,25 +109,40 @@ async function readLimited(body: AsyncIterable<Uint8Array> | null): Promise<stri
   return Buffer.concat(chunks).toString("utf8");
 }
 
+const BROWSER_UA =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+const PREVIEW_UA = "Mozilla/5.0 (compatible; UnStropDeMagie/1.0; link preview)";
+
+function get(url: URL, ua: string, signal: AbortSignal) {
+  return undiciFetch(url, {
+    dispatcher: agent,
+    redirect: "manual",
+    signal,
+    headers: {
+      "user-agent": ua,
+      accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+      "accept-language": "ro-RO,ro;q=0.9,en-US;q=0.8,en;q=0.7",
+      "upgrade-insecure-requests": "1",
+    },
+  });
+}
+
 export async function fetchHtml(start: URL): Promise<{ html: string; finalUrl: URL }> {
   let url = start;
   const deadline = AbortSignal.timeout(TIMEOUT_MS * 2);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     let res;
     try {
-      res = await undiciFetch(url, {
-        dispatcher: agent,
-        redirect: "manual",
-        signal: deadline,
-        headers: {
-          "user-agent": "Mozilla/5.0 (compatible; UnStropDeMagie/1.0; +product-preview)",
-          accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5",
-          "accept-language": "ro-RO,ro;q=0.9,en;q=0.7",
-        },
-      });
+      res = await get(url, BROWSER_UA, deadline);
+      // Some shops refuse browser-like clients that don't run scripts but still serve link previews.
+      if ([401, 403, 406, 429, 503].includes(res.status)) {
+        await res.body?.cancel();
+        res = await get(url, PREVIEW_UA, deadline);
+      }
     } catch (e) {
       const msg = String((e as Error)?.cause ?? e);
       if (msg.includes("blocked_destination") || msg.includes("EBLOCKED")) throw new MetadataError("blocked_destination");
+      if (!((e as Error)?.name === "TimeoutError" || msg.includes("Timeout"))) throw new MetadataError("fetch_failed", msg.slice(0, 200));
       if ((e as Error)?.name === "TimeoutError" || msg.includes("Timeout")) throw new MetadataError("timeout");
       throw new MetadataError("fetch_failed");
     }
@@ -262,6 +277,21 @@ function retailerFromHost(url: URL): string {
   return url.hostname.replace(/^www\./, "");
 }
 
+// <link rel="image_src" href> or an element with itemprop="image" (content or src).
+function linkImage(html: string): string | null {
+  for (const m of html.matchAll(/<link\b[^>]*>/gi)) {
+    if (/\brel\s*=\s*["']?image_src\b/i.test(m[0])) {
+      const h = m[0].match(/\bhref\s*=\s*["']([^"']+)["']/i);
+      if (h) return decodeEntities(h[1]);
+    }
+  }
+  for (const m of html.matchAll(/<(?:meta|img|link)\b[^>]*\bitemprop\s*=\s*["']image["'][^>]*>/gi)) {
+    const h = m[0].match(/\b(?:content|src|href)\s*=\s*["']([^"']+)["']/i);
+    if (h && !h[1].startsWith("data:")) return decodeEntities(h[1]);
+  }
+  return null;
+}
+
 export function extractMetadata(html: string, pageUrl: URL): ProductMetadata {
   const meta = metaMap(html);
   let title: string | null = null;
@@ -307,6 +337,7 @@ export function extractMetadata(html: string, pageUrl: URL): ProductMetadata {
     if (price !== null) currency = normCurrency(meta.get("product:price:currency") ?? meta.get("og:price:currency") ?? meta.get("pricecurrency") ?? null);
   }
   retailer ??= meta.get("og:site_name") ?? null;
+  image ??= linkImage(html);
 
   // 3) <title> as the last resort for the title only
   if (!title) {

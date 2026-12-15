@@ -29,9 +29,16 @@ export async function POST(request: Request) {
 
   try {
     const data = await importProduct(body.url);
+    if (!data.image) console.warn("metadata import without image", JSON.stringify({ host: new URL(data.url).hostname }));
     return Response.json(data, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     const code = e instanceof MetadataError ? e.code : "fetch_failed";
+    let host = "";
+    try {
+      host = new URL(body.url).hostname;
+    } catch {}
+    // Host and reason only, so failures can be diagnosed in the hosting logs.
+    console.warn("metadata import failed", JSON.stringify({ host, code, detail: e instanceof Error ? e.message : String(e) }));
     const status = code === "invalid_url" || code === "blocked_destination" ? 400 : 422;
     return Response.json({ error: code }, { status });
   }

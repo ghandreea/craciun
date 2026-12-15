@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import zlib from "node:zlib";
 import { chromium } from "playwright";
-import { latestCode, uniq } from "../helpers.mjs";
+import { latestCode, latestLink, uniq } from "../helpers.mjs";
 
 const APP = process.env.APP_URL ?? "http://localhost:3000";
 const SHOTS = process.env.SHOTS_DIR ?? "test-results";
@@ -39,10 +39,22 @@ const launch = () => chromium.launch({ executablePath: process.env.CHROME_PATH |
 async function signIn(page, email) {
   await page.getByLabel("Adresa de e-mail").fill(email);
   const t = Date.now();
-  await page.getByRole("button", { name: "Trimite codul" }).click();
+  await page.getByRole("button", { name: "Trimite e-mailul" }).click();
   await page.getByLabel("Cod de verificare").waitFor();
   await page.getByLabel("Cod de verificare").fill(await latestCode(email, t));
   await page.getByRole("button", { name: "Conectează-te" }).click();
+}
+
+// Signs in by opening the emailed link in a new tab, as a phone's mail app would.
+async function signInWithLink(page, email) {
+  await page.getByLabel("Adresa de e-mail").fill(email);
+  const t = Date.now();
+  await page.getByRole("button", { name: "Trimite e-mailul" }).click();
+  await page.getByLabel("Cod de verificare").waitFor();
+  const link = await latestLink(email, t);
+  const next = await page.context().newPage();
+  await next.goto(link);
+  return next;
 }
 
 async function confirmName(page, name) {
@@ -163,12 +175,14 @@ test("acceptance scenarios in the browser", { timeout: 240_000 }, async (t) => {
   });
 
   const ctxB = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
-  const B = await ctxB.newPage();
+  let B = await ctxB.newPage();
 
-  await t.test("the invited person signs in, confirms their name and joins (invitation kept through sign-in)", async () => {
+  await t.test("the invited person signs in with the emailed link, confirms their name and joins (invitation kept)", async () => {
     await B.goto(link);
     await B.getByText("Ana te-a invitat").waitFor();
-    await signIn(B, bogdan.email);
+    const B2 = await signInWithLink(B, bogdan.email);
+    await B.close();
+    B = B2;
     await confirmName(B, bogdan.name);
     await B.getByText("Invitație în familie").waitFor();
     await B.getByRole("button", { name: "Acceptă invitația" }).click();

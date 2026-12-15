@@ -9,7 +9,7 @@ import { AcceptInviteStep, AuthScreen, FamilyStep, NameStep } from "./Onboarding
 import { Shell } from "./Shell";
 import { Brand, ErrorText, Spinner } from "./ui";
 
-const INVITE_KEY = "invitatie-in-asteptare"; // sessionStorage: survives the sign-in round trip in this tab
+const INVITE_KEY = "invitatie-in-asteptare"; // localStorage: survives the sign-in link opening a new tab; cleared once used
 const FAMILY_PREF = "familie-curenta"; // localStorage: harmless UI preference only
 
 type Membership = { family_id: string; role: "organizer" | "member"; families: Family };
@@ -17,12 +17,12 @@ type Membership = { family_id: string; role: "organizer" | "member"; families: F
 function readInviteFromUrl(): string | null {
   const m = window.location.hash.match(/invitatie=([A-Za-z0-9_-]{20,})/);
   if (m) {
-    sessionStorage.setItem(INVITE_KEY, m[1]);
+    localStorage.setItem(INVITE_KEY, m[1]);
     // Keep the token out of the address bar and history.
     history.replaceState(null, "", window.location.pathname + window.location.search);
     return m[1];
   }
-  return sessionStorage.getItem(INVITE_KEY);
+  return localStorage.getItem(INVITE_KEY);
 }
 
 function Loading() {
@@ -87,7 +87,7 @@ export function AppRoot() {
   };
 
   const clearInvite = () => {
-    sessionStorage.removeItem(INVITE_KEY);
+    localStorage.removeItem(INVITE_KEY);
     setInviteToken(null);
   };
 

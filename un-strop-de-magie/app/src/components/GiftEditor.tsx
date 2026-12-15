@@ -13,30 +13,16 @@ type Form = {
   image_url: string | null;
   image_path: string | null;
   retailer: string;
-  price: string;
-  currency: string;
-  note: string;
-  variant: string;
 };
 
-const empty: Form = { title: "", url: "", image_url: null, image_path: null, retailer: "", price: "", currency: "RON", note: "", variant: "" };
+const empty: Form = { title: "", url: "", image_url: null, image_path: null, retailer: "" };
 
 function fromGift(g: Gift): Form {
-  return {
-    title: g.title,
-    url: g.url ?? "",
-    image_url: g.image_url,
-    image_path: g.image_path,
-    retailer: g.retailer ?? "",
-    price: g.price === null ? "" : String(g.price).replace(".", ","),
-    currency: g.currency ?? "RON",
-    note: g.note ?? "",
-    variant: g.variant ?? "",
-  };
+  return { title: g.title, url: g.url ?? "", image_url: g.image_url, image_path: g.image_path, retailer: g.retailer ?? "" };
 }
 
-const CURRENCIES = ["RON", "EUR", "USD", "GBP", "HUF", "BGN", "MDL"];
 const MAX_UPLOAD = 5 * 1024 * 1024;
+const LINK = /^https?:\/\/[^\s]+\.[^\s]+$/i;
 
 type Props = { familyId: string; userId: string; gift: Gift | null; onClose: () => void; onSaved: (message: string) => void };
 
@@ -65,16 +51,27 @@ function GiftEditorBody({ familyId, userId, gift, onClose, onSaved }: Props) {
   }, [filePreview]);
 
   const set = (k: keyof Form, v: string | null) => setForm((f) => ({ ...f, [k]: v }));
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const currentUrl = useRef(form.url.trim());
+  const imported = useRef(gift?.url ?? "");
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
 
-  async function importUrl() {
-    setError("");
+  function changeUrl(value: string) {
+    set("url", value);
     setImportMsg(null);
-    const url = form.url.trim();
-    if (!/^https?:\/\//i.test(url)) {
-      setError(errorText("invalid_url"));
-      return;
-    }
+    const url = value.trim();
+    currentUrl.current = url;
+    if (timer.current) clearTimeout(timer.current);
+    if (LINK.test(url) && url !== imported.current) timer.current = setTimeout(() => void importUrl(url), 600);
+  }
+
+  async function importUrl(url: string) {
+    imported.current = url;
+    setError("");
     setImporting(true);
+    let msg: string | null = null;
     try {
       const { data } = await supabase().auth.getSession();
       const res = await fetch("/api/metadata", {
@@ -83,31 +80,28 @@ function GiftEditorBody({ familyId, userId, gift, onClose, onSaved }: Props) {
         body: JSON.stringify({ url }),
       });
       const body = await res.json().catch(() => ({}));
+      if (currentUrl.current !== url) return;
       if (!res.ok) {
-        setImportMsg({ kind: "warn", text: `${errorText(body.error ?? "fetch_failed")} Linkul a rămas salvat. Completează detaliile manual și, dacă vrei, încarcă o imagine.` });
+        msg = `${errorText(body.error ?? "fetch_failed")} Scrie titlul și, dacă vrei, încarcă o poză.`;
         return;
       }
       setPreviewFailed(false);
       setForm((f) => ({
         ...f,
-        title: body.title ?? f.title,
+        title: f.title.trim() ? f.title : body.title ?? f.title,
         image_url: body.image ?? f.image_url,
         image_path: body.image ? null : f.image_path,
         retailer: body.retailer ?? f.retailer,
-        price: body.price !== null && body.price !== undefined ? String(body.price).replace(".", ",") : f.price,
-        currency: body.currency ?? f.currency,
       }));
       if (body.image) setFile(null);
-      const missing = [!body.title && "titlul", !body.image && "imaginea", body.price === null && "prețul"].filter(Boolean);
-      setImportMsg(
-        missing.length
-          ? { kind: "warn", text: `Am preluat ce era disponibil. Lipsește ${missing.join(", ")}; poți completa manual.` }
-          : { kind: "ok", text: "Detaliile au fost preluate. Verifică-le înainte de a salva." },
-      );
+      else msg = "Nu am găsit o poză la acest link. Poți încărca una.";
     } catch {
-      setImportMsg({ kind: "warn", text: `${errorText("fetch_failed")} Linkul a rămas salvat. Completează detaliile manual.` });
+      if (currentUrl.current === url) msg = `${errorText("fetch_failed")} Scrie titlul și, dacă vrei, încarcă o poză.`;
     } finally {
-      setImporting(false);
+      if (currentUrl.current === url) {
+        setImporting(false);
+        if (msg) setImportMsg({ kind: "warn", text: msg });
+      }
     }
   }
 
@@ -139,18 +133,9 @@ function GiftEditorBody({ familyId, userId, gift, onClose, onSaved }: Props) {
       return;
     }
     const url = form.url.trim();
-    if (url && !/^https?:\/\/[^\s]+$/i.test(url)) {
+    if (url && !LINK.test(url)) {
       setError(errorText("invalid_url"));
       return;
-    }
-    let price: number | null = null;
-    if (form.price.trim()) {
-      price = Number(form.price.trim().replace(/\s/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."));
-      if (!Number.isFinite(price) || price < 0) {
-        setError("Prețul trebuie să fie un număr pozitiv.");
-        return;
-      }
-      price = Math.round(price * 100) / 100;
     }
     setSaving(true);
     try {
@@ -171,10 +156,6 @@ function GiftEditorBody({ familyId, userId, gift, onClose, onSaved }: Props) {
         image_url,
         image_path,
         retailer: form.retailer.trim() || null,
-        price,
-        currency: price === null ? null : form.currency,
-        note: form.note.trim() || null,
-        variant: form.variant.trim() || null,
       };
       if (gift && version !== null) {
         const { data, error: err } = await sb.from("gifts").update(row).eq("id", gift.id).eq("version", version).select();
@@ -209,77 +190,54 @@ function GiftEditorBody({ familyId, userId, gift, onClose, onSaved }: Props) {
       <form id="gift-form" className="stack" onSubmit={save} noValidate>
         <div className="field">
           <label htmlFor="g-url">Link produs</label>
-          <div className="link-box">
-            <input id="g-url" className="input" type="url" inputMode="url" autoComplete="off" placeholder="https://…" value={form.url} onChange={(e) => set("url", e.target.value)} />
-            <button type="button" className="btn" onClick={importUrl} disabled={importing || !form.url.trim()}>
-              {importing ? <Spinner /> : "Importă"}
-            </button>
-          </div>
-          {importing && <span className="hint" role="status">Se preiau detaliile produsului…</span>}
+          <input id="g-url" className="input" type="url" inputMode="url" autoComplete="off" placeholder="https://…" value={form.url} onChange={(e) => changeUrl(e.target.value)} />
+          {importing ? (
+            <span className="hint" role="status">Se preia poza produsului…</span>
+          ) : (
+            !importMsg && <span className="hint">Lipește linkul și preluăm automat poza.</span>
+          )}
         </div>
-        {importMsg && <div className={`notice ${importMsg.kind === "ok" ? "notice-ok" : "notice-warn"}`} role="status">{importMsg.text}</div>}
 
         <div className="field">
           <label htmlFor="g-title">Titlu</label>
           <input id="g-title" className="input" required maxLength={300} value={form.title} onChange={(e) => set("title", e.target.value)} />
         </div>
 
-        <div className="field">
-          <span className="label">Imagine</span>
-          <div className="preview-media">
-            {hasImage && !previewFailed ? (
-              filePreview ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={filePreview} alt="Previzualizare imagine" />
-              ) : form.image_path ? (
-                <GiftImage imagePath={form.image_path} imageUrl={null} alt="Imagine încărcată" />
+        {importMsg && <div className="notice notice-warn" role="status">{importMsg.text}</div>}
+
+        {(hasImage || importMsg || gift) && (
+          <div className="field">
+            <div className="preview-media">
+              {hasImage && !previewFailed ? (
+                filePreview ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={filePreview} alt="Previzualizare imagine" />
+                ) : form.image_path ? (
+                  <GiftImage imagePath={form.image_path} imageUrl={null} alt="Imagine încărcată" />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={form.image_url!} alt="Imagine produs" referrerPolicy="no-referrer" onError={() => setPreviewFailed(true)} />
+                )
               ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={form.image_url!} alt="Imagine produs" referrerPolicy="no-referrer" onError={() => setPreviewFailed(true)} />
-              )
-            ) : (
-              <div className="placeholder" role="img" aria-label="Fără imagine"><Icon name="image" /></div>
-            )}
+                <div className="placeholder" role="img" aria-label="Fără imagine"><Icon name="image" /></div>
+              )}
+            </div>
+            <div className="row">
+              <input ref={fileRef} id="g-file" className="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => pickFile(e.target.files?.[0] ?? null)} />
+              {(!hasImage || previewFailed) && (
+                <button type="button" className="btn" onClick={() => fileRef.current?.click()}>
+                  <Icon name="upload" /> Încarcă o poză
+                </button>
+              )}
+              {hasImage && (
+                <button type="button" className="btn btn-ghost" onClick={removeImage}>
+                  <Icon name="trash" /> Elimină poza
+                </button>
+              )}
+            </div>
+            {previewFailed && <span className="hint">Poza de la magazin nu poate fi afișată. Poți încărca una.</span>}
           </div>
-          <div className="row">
-            <input ref={fileRef} id="g-file" className="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => pickFile(e.target.files?.[0] ?? null)} />
-            <button type="button" className="btn" onClick={() => fileRef.current?.click()}>
-              <Icon name="upload" /> Încarcă imagine
-            </button>
-            {hasImage && (
-              <button type="button" className="btn btn-ghost" onClick={removeImage}>
-                <Icon name="trash" /> Elimină imaginea
-              </button>
-            )}
-          </div>
-          {previewFailed && <span className="hint">Imaginea de la magazin nu poate fi afișată. Poți încărca una.</span>}
-        </div>
-
-        <div className="grid-2">
-          <div className="field">
-            <label htmlFor="g-price">Preț (opțional)</label>
-            <input id="g-price" className="input" inputMode="decimal" value={form.price} onChange={(e) => set("price", e.target.value)} />
-          </div>
-          <div className="field">
-            <label htmlFor="g-cur">Monedă</label>
-            <select id="g-cur" className="select" value={form.currency} onChange={(e) => set("currency", e.target.value)}>
-              {CURRENCIES.map((c) => <option key={c} value={c}>{c === "RON" ? "lei (RON)" : c}</option>)}
-            </select>
-          </div>
-        </div>
-
-        <div className="field">
-          <label htmlFor="g-shop">Magazin</label>
-          <input id="g-shop" className="input" maxLength={120} value={form.retailer} onChange={(e) => set("retailer", e.target.value)} />
-        </div>
-        <div className="field">
-          <label htmlFor="g-variant">Mărime, culoare sau variantă</label>
-          <input id="g-variant" className="input" maxLength={200} value={form.variant} onChange={(e) => set("variant", e.target.value)} />
-        </div>
-        <div className="field">
-          <label htmlFor="g-note">Notă</label>
-          <textarea id="g-note" className="textarea" maxLength={500} value={form.note} onChange={(e) => set("note", e.target.value)} />
-        </div>
+        )}
         <ErrorText>{error}</ErrorText>
       </form>
     </div>

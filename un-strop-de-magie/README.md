@@ -2,6 +2,8 @@
 
 Codul aplicației de liste de cadouri pentru familie.
 
+- **[app](app/README.md)**: versiunea actuală, pe Supabase (autentificare, bază de date Postgres cu reguli de confidențialitate, imagini private) și Next.js. Rulează pe planuri gratuite, fără domeniu propriu. Instrucțiunile de configurare sunt în `app/README.md`.
+
 - **[web](web/README.md)**: versiunea cu autentificare ChatGPT, bază de date D1, fotografii private în R2, invitații pe e-mail și Secret Santa verificat pe server.
 - **[ios](ios/README.md)**: prototipul SwiftUI și proiectul Xcode. Acesta păstrează stocarea locală și încă nu utilizează serverul web. Exemplele din sursele publice folosesc nume fictive.
 

@@ -1,0 +1,1 @@
+-- Intentionally empty: the app starts with no demo accounts, families or gifts.

@@ -88,13 +88,13 @@ export function AuthScreen({ inviteToken }: { inviteToken: string | null }) {
         {step === "email" ? (
           <form className="stack" onSubmit={sendCode} noValidate>
             <h1>Conectează-te</h1>
-            <p className="muted">Primești un cod pe e-mail. Dacă nu ai cont, îl creăm acum.</p>
+            <p className="muted">Primești un e-mail de conectare. Dacă nu ai cont, îl creăm acum.</p>
             <div className="field">
               <label htmlFor="email">Adresa de e-mail</label>
               <input id="email" className="input" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
             <ErrorText>{error}</ErrorText>
-            <button className="btn btn-primary btn-block" disabled={busy}>{busy ? <Spinner label="Se trimite" /> : "Trimite codul"}</button>
+            <button className="btn btn-primary btn-block" disabled={busy}>{busy ? <Spinner label="Se trimite" /> : "Trimite e-mailul"}</button>
             {google && (
               <>
                 <div className="divider">sau</div>
@@ -104,8 +104,8 @@ export function AuthScreen({ inviteToken }: { inviteToken: string | null }) {
           </form>
         ) : (
           <form className="stack" onSubmit={verify} noValidate>
-            <h1>Introdu codul</h1>
-            <p className="muted">Am trimis un cod la <strong>{email}</strong>.</p>
+            <h1>Verifică e-mailul</h1>
+            <p className="muted">Am trimis un e-mail la <strong>{email}</strong>. Deschide linkul din el sau, dacă e-mailul conține un cod, introdu-l mai jos. Verifică și dosarul Spam.</p>
             <div className="field">
               <label htmlFor="code">Cod de verificare</label>
               <input id="code" className="input code-input" inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} required />

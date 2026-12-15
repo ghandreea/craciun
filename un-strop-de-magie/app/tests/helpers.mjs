@@ -20,12 +20,27 @@ export async function latestCode(email, after) {
     const msg = (data.messages ?? []).find((m) => new Date(m.Created).getTime() >= after - 1000);
     if (msg) {
       const full = await (await fetch(`${MAILPIT_URL}/api/v1/message/${msg.ID}`)).json();
-      const code = (full.Text || full.HTML || "").match(/\b(\d{6})\b/);
+      const code = (full.HTML || "").match(/letter-spacing:4px">\s*(\d{6})\s*</);
       if (code) return code[1];
     }
     await new Promise((r) => setTimeout(r, 250));
   }
   throw new Error(`no code for ${email}`);
+}
+
+export async function latestLink(email, after) {
+  for (let i = 0; i < 40; i++) {
+    const res = await fetch(`${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`);
+    const data = await res.json();
+    const msg = (data.messages ?? []).find((m) => new Date(m.Created).getTime() >= after - 1000);
+    if (msg) {
+      const full = await (await fetch(`${MAILPIT_URL}/api/v1/message/${msg.ID}`)).json();
+      const link = (full.HTML || "").match(/href="([^"]+)"/);
+      if (link) return link[1].replace(/&amp;/g, "&");
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`no link for ${email}`);
 }
 
 export async function signIn(email) {

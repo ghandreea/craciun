@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { must, useLoad } from "@/lib/useLoad";
 import { errorText, formatDate, OCCASIONS } from "@/lib/text";
 import type { FamilyGift, Gift, Member, Occasion, Reservation } from "@/lib/types";
-import { filterSort, GiftCard, GiftSkeleton, Toolbar, type SortKey } from "./GiftCard";
+import { filterGifts, GiftCard, GiftSkeleton, Toolbar } from "./GiftCard";
 import { GiftEditor } from "./GiftEditor";
 import { ErrorText, Icon, Modal, Spinner } from "./ui";
 
@@ -18,7 +18,6 @@ export function MyList({ familyId, userId, onChanged, toast }: { familyId: strin
     must<Gift[]>(supabase().from("gifts").select("*").eq("family_id", familyId).eq("owner_id", userId).is("removal_id", null)),
   );
   const [q, setQ] = useState("");
-  const [sort, setSort] = useState<SortKey>("new");
   const [showArchived, setShowArchived] = useState(false);
   const [editing, setEditing] = useState<Gift | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -37,7 +36,7 @@ export function MyList({ familyId, userId, onChanged, toast }: { familyId: strin
 
   const active = gifts?.filter((g) => !g.archived_at) ?? [];
   const archived = gifts?.filter((g) => g.archived_at) ?? [];
-  const shown = filterSort(showArchived ? archived : active, q, sort);
+  const shown = filterGifts(showArchived ? archived : active, q);
 
   return (
     <>
@@ -51,7 +50,7 @@ export function MyList({ familyId, userId, onChanged, toast }: { familyId: strin
         </button>
       )}
       {gifts && gifts.length > 0 && (
-        <Toolbar q={q} setQ={setQ} sort={sort} setSort={setSort}>
+        <Toolbar q={q} setQ={setQ}>
           {(archived.length > 0 || showArchived) && (
             <button className="btn" onClick={() => setShowArchived((v) => !v)} aria-pressed={showArchived}>
               <Icon name="archive" /> {showArchived ? "Înapoi la listă" : `Arhivate (${archived.length})`}
@@ -164,7 +163,6 @@ function ReserveBody({ gift, onClose, onDone }: { gift: FamilyGift; onClose: () 
 
 export function FamilyGifts({ familyId, members, selected, toast, onReserved }: { familyId: string; members: Member[]; selected: string; toast: (m: string) => void; onReserved: () => void }) {
   const [q, setQ] = useState("");
-  const [sort, setSort] = useState<SortKey>("new");
   const [reserving, setReserving] = useState<FamilyGift | null>(null);
   const others = members.filter((m) => !m.is_me);
   const targets = selected === "all" ? others : others.filter((m) => m.user_id === selected);
@@ -174,7 +172,7 @@ export function FamilyGifts({ familyId, members, selected, toast, onReserved }: 
   );
 
   const person = selected === "all" ? null : others.find((m) => m.user_id === selected);
-  const shown = filterSort(gifts ?? [], q, sort);
+  const shown = filterGifts(gifts ?? [], q);
 
   const status = (g: FamilyGift) => {
     switch (g.availability) {
@@ -202,7 +200,7 @@ export function FamilyGifts({ familyId, members, selected, toast, onReserved }: 
         </div>
       ) : (
         <>
-          {gifts && gifts.length > 0 && <Toolbar q={q} setQ={setQ} sort={sort} setSort={setSort} />}
+          {gifts && gifts.length > 0 && <Toolbar q={q} setQ={setQ} />}
           <ErrorText>{error}</ErrorText>
           {!gifts && !error && <GiftSkeleton />}
           {gifts && gifts.length === 0 && (

@@ -110,31 +110,15 @@ export function GiftSkeleton() {
   );
 }
 
-export type SortKey = "new" | "old" | "price-asc" | "price-desc" | "title";
-
-export function filterSort<T extends { title: string; retailer: string | null; note: string | null; variant: string | null; price: number | null; created_at: string; owner_name?: string }>(
-  items: T[],
-  q: string,
-  sort: SortKey,
-): T[] {
+export function filterGifts<T extends { title: string; retailer: string | null; note: string | null; variant: string | null; created_at: string; owner_name?: string }>(items: T[], q: string): T[] {
   const needle = q.trim().toLocaleLowerCase("ro");
   const out = needle
     ? items.filter((g) => [g.title, g.retailer, g.note, g.variant, g.owner_name].some((v) => v?.toLocaleLowerCase("ro").includes(needle)))
     : [...items];
-  const price = (g: T) => (g.price === null ? Number.POSITIVE_INFINITY : Number(g.price));
-  out.sort((a, b) => {
-    switch (sort) {
-      case "old": return a.created_at.localeCompare(b.created_at);
-      case "price-asc": return price(a) - price(b);
-      case "price-desc": return (b.price === null ? -1 : Number(b.price)) - (a.price === null ? -1 : Number(a.price));
-      case "title": return a.title.localeCompare(b.title, "ro");
-      default: return b.created_at.localeCompare(a.created_at);
-    }
-  });
-  return out;
+  return out.sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
-export function Toolbar({ q, setQ, sort, setSort, children }: { q: string; setQ: (v: string) => void; sort: SortKey; setSort: (v: SortKey) => void; children?: ReactNode }) {
+export function Toolbar({ q, setQ, children }: { q: string; setQ: (v: string) => void; children?: ReactNode }) {
   return (
     <div className="toolbar">
       <div className="search">
@@ -142,14 +126,6 @@ export function Toolbar({ q, setQ, sort, setSort, children }: { q: string; setQ:
         <label className="sr-only" htmlFor="search">Caută</label>
         <input id="search" className="input" type="search" placeholder="Caută" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
-      <label className="sr-only" htmlFor="sort">Sortează</label>
-      <select id="sort" className="select" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
-        <option value="new">Cele mai noi</option>
-        <option value="old">Cele mai vechi</option>
-        <option value="price-asc">Preț crescător</option>
-        <option value="price-desc">Preț descrescător</option>
-        <option value="title">Alfabetic</option>
-      </select>
       {children}
     </div>
   );

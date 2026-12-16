@@ -28,7 +28,8 @@ export type MetadataErrorCode =
   | "not_html"
   | "too_large"
   | "timeout"
-  | "http_error";
+  | "http_error"
+  | "shop_blocked";
 
 export class MetadataError extends Error {
   code: MetadataErrorCode;
@@ -127,6 +128,18 @@ function get(url: URL, ua: string, signal: AbortSignal) {
   });
 }
 
+// Anti-bot pages (AWS WAF, Cloudflare, Akamai, DataDome…) that some shops, eMAG among them,
+// serve to servers instead of the product page. Reading them would import "Captcha" as a title.
+// We don't try to get past them: the person adds the photo themselves instead.
+const BLOCK_STATUSES = [401, 403, 406, 429, 503, 511];
+
+export function isBotChallenge(html: string): boolean {
+  const head = html.slice(0, 20_000);
+  if (/awswaf|aws-waf-token|AwsWafIntegration|cf-chl-|challenge-platform|_Incapsula_Resource|captcha-delivery\.com|geo\.captcha-delivery/i.test(head)) return true;
+  const title = head.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "";
+  return /captcha|just a moment|attention required|access denied|verificare de securitate/i.test(title);
+}
+
 export async function fetchHtml(start: URL): Promise<{ html: string; finalUrl: URL }> {
   let url = start;
   const deadline = AbortSignal.timeout(TIMEOUT_MS * 2);
@@ -135,7 +148,7 @@ export async function fetchHtml(start: URL): Promise<{ html: string; finalUrl: U
     try {
       res = await get(url, BROWSER_UA, deadline);
       // Some shops refuse browser-like clients that don't run scripts but still serve link previews.
-      if ([401, 403, 406, 429, 503].includes(res.status)) {
+      if (BLOCK_STATUSES.includes(res.status)) {
         await res.body?.cancel();
         res = await get(url, PREVIEW_UA, deadline);
       }
@@ -154,8 +167,9 @@ export async function fetchHtml(start: URL): Promise<{ html: string; finalUrl: U
       continue;
     }
     if (!res.ok) {
+      const challenge = BLOCK_STATUSES.includes(res.status);
       await res.body?.cancel();
-      throw new MetadataError("http_error", String(res.status));
+      throw new MetadataError(challenge ? "shop_blocked" : "http_error", String(res.status));
     }
     const type = res.headers.get("content-type") ?? "";
     if (!/text\/html|application\/xhtml\+xml/i.test(type)) {
@@ -163,6 +177,7 @@ export async function fetchHtml(start: URL): Promise<{ html: string; finalUrl: U
       throw new MetadataError("not_html");
     }
     const html = await readLimited(res.body as AsyncIterable<Uint8Array> | null);
+    if (isBotChallenge(html)) throw new MetadataError("shop_blocked", "challenge page");
     return { html, finalUrl: url };
   }
   throw new MetadataError("fetch_failed");

@@ -29,6 +29,7 @@ const ERRORS: Record<string, string> = {
   fetch_failed: "Nu am putut deschide pagina produsului.",
   not_html: "Linkul nu duce la o pagină de produs.",
   http_error: "Magazinul nu a răspuns la cerere.",
+  shop_blocked: "Magazinul nu permite preluarea automată a pozei.",
   timeout: "Pagina produsului a răspuns prea greu.",
   rate_limited: "Prea multe importuri într-un minut. Încearcă puțin mai târziu.",
 };

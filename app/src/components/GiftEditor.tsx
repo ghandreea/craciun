@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { errorText } from "@/lib/text";
+import { errorText, safeHref } from "@/lib/text";
 import type { Gift } from "@/lib/types";
 import { ErrorText, Icon, Modal, Spinner } from "./ui";
 import { GiftImage } from "./GiftCard";
@@ -46,6 +46,7 @@ function GiftEditorBody({ familyId, userId, gift, onClose, onSaved }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [previewFailed, setPreviewFailed] = useState(false);
+  const [imageLink, setImageLink] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   const filePreview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
@@ -85,7 +86,10 @@ function GiftEditorBody({ familyId, userId, gift, onClose, onSaved }: Props) {
       const body = await res.json().catch(() => ({}));
       if (currentUrl.current !== url) return;
       if (!res.ok) {
-        msg = `${errorText(body.error ?? "fetch_failed")} Scrie titlul și, dacă vrei, încarcă o poză.`;
+        msg =
+          body.error === "shop_blocked"
+            ? `${errorText("shop_blocked")} Deschide produsul în magazin, copiază poza sau adresa ei și lipește-o mai jos.`
+            : `${errorText(body.error ?? "fetch_failed")} Scrie titlul și, dacă vrei, încarcă o poză.`;
         return;
       }
       setPreviewFailed(false);
@@ -122,6 +126,27 @@ function GiftEditorBody({ familyId, userId, gift, onClose, onSaved }: Props) {
       return;
     }
     setFile(f);
+  }
+
+  // A link copied with "Copiază adresa imaginii". Only the browser loads it, never the server.
+  function applyImageLink(value: string) {
+    setImageLink(value);
+    setError("");
+    const href = safeHref(value.trim());
+    if (!href) return;
+    setFile(null);
+    setPreviewFailed(false);
+    setForm((f) => ({ ...f, image_url: href, image_path: null }));
+    setImageLink("");
+  }
+
+  // A copied image (not its address) pasted into the field becomes an upload.
+  function pasteImage(e: React.ClipboardEvent<HTMLInputElement>) {
+    const img = Array.from(e.clipboardData.files).find((f) => f.type.startsWith("image/"));
+    if (!img) return;
+    e.preventDefault();
+    pickFile(img);
+    setPreviewFailed(false);
   }
 
   function removeImage() {
@@ -243,6 +268,24 @@ function GiftEditorBody({ familyId, userId, gift, onClose, onSaved }: Props) {
               )}
             </div>
             {previewFailed && <span className="hint">Poza de la magazin nu poate fi afișată. Poți încărca una.</span>}
+            {(!hasImage || previewFailed) && (
+              <div className="field">
+                <label htmlFor="g-image-link">Sau lipește poza ori adresa ei</label>
+                <input
+                  id="g-image-link"
+                  className="input"
+                  type="url"
+                  inputMode="url"
+                  autoComplete="off"
+                  placeholder="https://…"
+                  value={imageLink}
+                  onChange={(e) => applyImageLink(e.target.value)}
+                  onPaste={pasteImage}
+                  aria-describedby="g-image-link-hint"
+                />
+                <span id="g-image-link-hint" className="hint">Pe pagina produsului: clic dreapta sau apasă lung pe poză, apoi „Copiază imaginea” sau „Copiază adresa imaginii”.</span>
+              </div>
+            )}
           </div>
         )}
         <ErrorText>{error}</ErrorText>

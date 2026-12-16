@@ -1,7 +1,7 @@
 // Product import: parsing and SSRF protection. No network needed.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { extractMetadata, parseProductUrl, isPublicAddress, safeLookup } from "../src/lib/server/metadata.ts";
+import { extractMetadata, parseProductUrl, isPublicAddress, safeLookup, isBotChallenge } from "../src/lib/server/metadata.ts";
 
 const page = new URL("https://magazin.exemplu.ro/produs/casti-123");
 
@@ -67,4 +67,12 @@ test("address classification", () => {
 test("hostnames resolving to private addresses are refused by the connection lookup", async () => {
   const result = await new Promise((resolve) => safeLookup("localhost", {}, (err, addr) => resolve({ err, addr })));
   assert.equal(result.err?.code, "EBLOCKED");
+});
+
+test("anti-bot pages (eMAG's AWS WAF captcha) are recognised, product pages are not", () => {
+  const emag = `<html><head><title>eMAG Captcha</title></head><body>Am detectat trafic neobișnuit de mare din rețeaua de internet în care te afli.
+    <script>const cs="awswaf-captcha",cc="aws-waf-token";AwsWafIntegration.fetch("/x")</script></body></html>`;
+  assert.equal(isBotChallenge(emag), true);
+  assert.equal(isBotChallenge("<html><head><title>Just a moment...</title></head></html>"), true);
+  assert.equal(isBotChallenge(`<html><head><title>Căști wireless - eMAG.ro</title><meta property="og:image" content="https://cdn/x.jpg"></head></html>`), false);
 });

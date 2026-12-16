@@ -86,7 +86,7 @@ export function Shell(props: {
   const selectedMember = others.some((m) => m.user_id === route.member) ? route.member : "all";
 
   const inviteButton = isOrganizer && (
-    <button className="btn btn-primary btn-block" onClick={() => setInviteOpen(true)}>
+    <button className="btn btn-block" onClick={() => setInviteOpen(true)}>
       <Icon name="userPlus" /> Invită un membru
     </button>
   );
@@ -126,7 +126,7 @@ export function Shell(props: {
               </select>
             </>
           )}
-          <button className="btn btn-ghost" onClick={() => supabase().auth.signOut()} aria-label="Deconectează-te" title={`Deconectează-te (${user.email})`}>
+          <button className="btn btn-tertiary" onClick={() => supabase().auth.signOut()} aria-label="Deconectează-te" title={`Deconectează-te (${user.email})`}>
             <Icon name="logout" />
           </button>
         </div>

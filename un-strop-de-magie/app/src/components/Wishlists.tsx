@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { must, useLoad } from "@/lib/useLoad";
 import { errorText, formatDate, OCCASIONS } from "@/lib/text";
 import type { FamilyGift, Gift, Member, Occasion, Reservation } from "@/lib/types";
-import { filterSort, GiftCard, GiftSkeleton, Toolbar, type SortKey } from "./GiftCard";
+import { filterGifts, GiftCard, GiftSkeleton, Toolbar } from "./GiftCard";
 import { GiftEditor } from "./GiftEditor";
 import { ErrorText, Icon, Modal, Spinner } from "./ui";
 
@@ -18,7 +18,6 @@ export function MyList({ familyId, userId, onChanged, toast }: { familyId: strin
     must<Gift[]>(supabase().from("gifts").select("*").eq("family_id", familyId).eq("owner_id", userId).is("removal_id", null)),
   );
   const [q, setQ] = useState("");
-  const [sort, setSort] = useState<SortKey>("new");
   const [showArchived, setShowArchived] = useState(false);
   const [editing, setEditing] = useState<Gift | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -37,18 +36,21 @@ export function MyList({ familyId, userId, onChanged, toast }: { familyId: strin
 
   const active = gifts?.filter((g) => !g.archived_at) ?? [];
   const archived = gifts?.filter((g) => g.archived_at) ?? [];
-  const shown = filterSort(showArchived ? archived : active, q, sort);
+  const shown = filterGifts(showArchived ? archived : active, q);
 
   return (
     <>
       <div className="page-head">
         <h1>{showArchived ? "Cadouri arhivate" : "Lista mea"}</h1>
-        <button className="btn btn-primary" onClick={() => { setEditing(null); setEditorOpen(true); }}>
-          <Icon name="plus" /> Adaugă cadou
-        </button>
       </div>
+      {!showArchived && active.length > 0 && (
+        <button type="button" className="fab" onClick={() => { setEditing(null); setEditorOpen(true); }}>
+          <span className="fab-text">Adaugă un cadou în listă</span>
+          <Icon name="gift" />
+        </button>
+      )}
       {gifts && gifts.length > 0 && (
-        <Toolbar q={q} setQ={setQ} sort={sort} setSort={setSort}>
+        <Toolbar q={q} setQ={setQ}>
           {(archived.length > 0 || showArchived) && (
             <button className="btn" onClick={() => setShowArchived((v) => !v)} aria-pressed={showArchived}>
               <Icon name="archive" /> {showArchived ? "Înapoi la listă" : `Arhivate (${archived.length})`}
@@ -79,7 +81,7 @@ export function MyList({ familyId, userId, onChanged, toast }: { familyId: strin
                 ) : (
                   <>
                     <button className="btn" onClick={() => { setEditing(g); setEditorOpen(true); }}><Icon name="edit" /> Editează</button>
-                    <button className="btn btn-ghost" onClick={() => setArchived(g, true)} disabled={busy === g.id}><Icon name="archive" /> Arhivează</button>
+                    <button className="btn btn-tertiary" onClick={() => setArchived(g, true)} disabled={busy === g.id}><Icon name="archive" /> Arhivează</button>
                   </>
                 )
               }
@@ -161,7 +163,6 @@ function ReserveBody({ gift, onClose, onDone }: { gift: FamilyGift; onClose: () 
 
 export function FamilyGifts({ familyId, members, selected, toast, onReserved }: { familyId: string; members: Member[]; selected: string; toast: (m: string) => void; onReserved: () => void }) {
   const [q, setQ] = useState("");
-  const [sort, setSort] = useState<SortKey>("new");
   const [reserving, setReserving] = useState<FamilyGift | null>(null);
   const others = members.filter((m) => !m.is_me);
   const targets = selected === "all" ? others : others.filter((m) => m.user_id === selected);
@@ -171,7 +172,7 @@ export function FamilyGifts({ familyId, members, selected, toast, onReserved }: 
   );
 
   const person = selected === "all" ? null : others.find((m) => m.user_id === selected);
-  const shown = filterSort(gifts ?? [], q, sort);
+  const shown = filterGifts(gifts ?? [], q);
 
   const status = (g: FamilyGift) => {
     switch (g.availability) {
@@ -181,6 +182,9 @@ export function FamilyGifts({ familyId, members, selected, toast, onReserved }: 
       default: return <button className="btn btn-primary" onClick={() => setReserving(g)}><Icon name="bookmark" /> Rezervă</button>;
     }
   };
+
+  const label = (g: FamilyGift) =>
+    g.availability === "reserved" ? "Rezervat" : g.availability === "reserved_by_me" ? "Rezervat de tine" : g.availability === "purchased_by_me" ? "Cumpărat de tine" : undefined;
 
   return (
     <>
@@ -196,7 +200,7 @@ export function FamilyGifts({ familyId, members, selected, toast, onReserved }: 
         </div>
       ) : (
         <>
-          {gifts && gifts.length > 0 && <Toolbar q={q} setQ={setQ} sort={sort} setSort={setSort} />}
+          {gifts && gifts.length > 0 && <Toolbar q={q} setQ={setQ} />}
           <ErrorText>{error}</ErrorText>
           {!gifts && !error && <GiftSkeleton />}
           {gifts && gifts.length === 0 && (
@@ -208,7 +212,7 @@ export function FamilyGifts({ familyId, members, selected, toast, onReserved }: 
           {gifts && gifts.length > 0 && shown.length === 0 && <p className="muted">Niciun cadou nu se potrivește căutării.</p>}
           {shown.length > 0 && (
             <ul className="gift-list">
-              {shown.map((g) => <GiftCard key={g.id} gift={g} owner={g.owner_name} status={status(g)} />)}
+              {shown.map((g) => <GiftCard key={g.id} gift={g} owner={person ? undefined : g.owner_name} label={label(g)} status={status(g)} />)}
             </ul>
           )}
         </>
@@ -258,6 +262,7 @@ export function Reservations({ familyId, toast }: { familyId: string; toast: (m:
               key={r.reservation_id}
               gift={{ ...r, id: r.gift_id }}
               owner={`Pentru ${r.owner_name}`}
+              label={r.status === "purchased" ? "Cumpărat" : "Rezervat"}
               status={
                 <span className={`badge ${r.status === "purchased" ? "badge-accent" : ""}`}>
                   {r.status === "purchased" ? "Cumpărat" : "Rezervat"} · {r.occasion === "alta" ? r.occasion_label : OCCASIONS[r.occasion]}
@@ -270,7 +275,7 @@ export function Reservations({ familyId, toast }: { familyId: string; toast: (m:
                   ) : (
                     <button className="btn" disabled={busy === r.reservation_id} onClick={() => setStatus(r, "reserved")}>Încă nu l-am cumpărat</button>
                   )}
-                  <button className="btn btn-ghost" disabled={busy === r.reservation_id} onClick={() => setConfirmCancel(r)}>Anulează rezervarea</button>
+                  <button className="btn btn-tertiary" disabled={busy === r.reservation_id} onClick={() => setConfirmCancel(r)}>Anulează rezervarea</button>
                   {r.gift_archived && <span className="small muted">Cadoul a fost arhivat de {r.owner_name}.</span>}
                   <span className="small muted">Rezervat pe {formatDate(r.reserved_at)}</span>
                 </>

@@ -104,7 +104,7 @@ test("acceptance scenarios in the browser", { timeout: 240_000 }, async (t) => {
   });
 
   await t.test("automatic import failure keeps the URL and allows a title plus an uploaded image", async () => {
-    await A.getByRole("button", { name: "Adaugă cadou" }).first().click();
+    await A.getByRole("button", { name: /^Adaugă (un )?cadou/ }).first().click();
     const dialog = A.getByRole("dialog");
     await dialog.getByLabel("Link produs").fill("http://127.0.0.1/produs-intern");
     await dialog.getByText("Acest link nu poate fi deschis de server.").waitFor();
@@ -120,10 +120,13 @@ test("acceptance scenarios in the browser", { timeout: 240_000 }, async (t) => {
     await card.locator(".gift-media img").waitFor();
     const src = await card.locator(".gift-media img").getAttribute("src");
     assert.match(src, /\/storage\/v1\/object\/sign\/gift-images\//, "uploaded image is served through a signed URL");
+    const fab = A.locator("button.fab");
+    assert.equal((await fab.innerText()).trim(), "Adaugă un cadou în listă");
+    assert.equal(await fab.evaluate((el) => getComputedStyle(el).position), "fixed");
   });
 
   await t.test("a gift without image shows the neutral placeholder (≤ 44 px icon) in a 260 px container", async () => {
-    await A.getByRole("button", { name: "Adaugă cadou" }).first().click();
+    await A.getByRole("button", { name: /^Adaugă (un )?cadou/ }).first().click();
     const dialog = A.getByRole("dialog");
     await dialog.getByLabel("Titlu").fill("Carte de bucate");
     await dialog.getByRole("button", { name: "Salvează" }).click();
@@ -133,9 +136,9 @@ test("acceptance scenarios in the browser", { timeout: 240_000 }, async (t) => {
     assert.equal(Math.round(media.height), 260);
     const icon = await card.locator(".placeholder svg").boundingBox();
     assert.ok(icon.width <= 44 && icon.height <= 44);
-    assert.equal(await A.locator(".gift-list").evaluate((el) => getComputedStyle(el).flexDirection), "column", "single-column list");
+    assert.equal(await A.locator(".gift-list").evaluate((el) => getComputedStyle(el).display), "grid", "grid of photo cards");
     const fit = await A.locator(".gift-card .gift-media img").first().evaluate((el) => getComputedStyle(el).objectFit);
-    assert.equal(fit, "contain");
+    assert.equal(fit, "cover");
     await A.screenshot({ path: `${SHOTS}/02-desktop-my-list.png`, fullPage: true });
   });
 
@@ -214,12 +217,19 @@ test("acceptance scenarios in the browser", { timeout: 240_000 }, async (t) => {
 
   await t.test("reservations stay hidden from the recipient; others see only availability", async () => {
     const card = B.locator(".gift-card", { hasText: "Fular din lână" });
-    await card.getByRole("button", { name: "Rezervă" }).click();
-    await B.getByRole("dialog").getByRole("button", { name: "Rezervă" }).click();
-    await card.getByText("Rezervat de tine").waitFor();
+    await card.locator(".gift-open").click();
+    await card.getByRole("dialog").getByRole("button", { name: "Rezervă" }).click();
+    // The reservation dialog opens on top of the gift details.
+    await B.locator("dialog[open]").last().getByRole("button", { name: "Rezervă" }).click();
+    await card.locator(".gift-label", { hasText: "Rezervat de tine" }).waitFor();
+    await B.keyboard.press("Escape");
+    await B.locator("dialog[open]").waitFor({ state: "detached" });
     await B.getByRole("link", { name: "Rezervări" }).click();
-    await B.locator(".gift-card", { hasText: "Fular din lână" }).getByRole("button", { name: "Marchează cumpărat" }).click();
+    const rcard = B.locator(".gift-card", { hasText: "Fular din lână" });
+    await rcard.locator(".gift-open").click();
+    await rcard.getByRole("button", { name: "Marchează cumpărat" }).click();
     await B.getByText("Marcat ca cumpărat.").waitFor();
+    await B.keyboard.press("Escape");
     await B.screenshot({ path: `${SHOTS}/06-mobile-reservations.png`, fullPage: true });
 
     await A.reload();
@@ -243,6 +253,8 @@ test("acceptance scenarios in the browser", { timeout: 240_000 }, async (t) => {
     await C.getByRole("button", { name: "Acceptă invitația" }).click();
     await sidebar(C).getByRole("button", { name: /Ana/ }).click();
     const card = C.locator(".gift-card", { hasText: "Fular din lână" });
+    await card.locator(".gift-label", { hasText: /^Rezervat$/ }).waitFor();
+    await card.locator(".gift-open").click();
     await card.getByText("Rezervat deja").waitFor();
     assert.doesNotMatch(await card.innerText(), /Bogdan/);
     await C.screenshot({ path: `${SHOTS}/07-desktop-family-member.png`, fullPage: true });

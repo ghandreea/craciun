@@ -72,7 +72,7 @@ export function Modal({ title, open, onClose, children, footer, raw }: { title: 
         <>
           <div className="modal-head">
             <h2 id="modal-title">{title}</h2>
-            <button type="button" className="btn btn-ghost" onClick={onClose} aria-label="Închide">
+            <button type="button" className="btn btn-tertiary" onClick={onClose} aria-label="Închide">
               <Icon name="close" />
             </button>
           </div>

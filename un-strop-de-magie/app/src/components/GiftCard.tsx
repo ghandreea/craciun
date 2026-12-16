@@ -61,13 +61,13 @@ export function GiftCard({ gift, owner, status, actions }: { gift: CardGift; own
   const price = formatPrice(gift.price, gift.currency);
   return (
     <li className="gift-card">
+      {price && <div className="gift-price-tag"><span className="sr-only">Preț: </span>{price}</div>}
       <div className="gift-media">
         <GiftImage imagePath={gift.image_path} imageUrl={gift.image_url} alt={gift.title} />
       </div>
       <div className="gift-body">
         {owner && <div className="gift-owner">{owner}</div>}
         <h3 className="gift-title">{gift.title}</h3>
-        {price && <div className="gift-price">{price}</div>}
         {gift.variant && <div className="gift-meta">{gift.variant}</div>}
         {gift.note && <div className="gift-meta">{gift.note}</div>}
         {href && (
@@ -91,8 +91,8 @@ export function GiftCard({ gift, owner, status, actions }: { gift: CardGift; own
 export function GiftSkeleton() {
   return (
     <ul className="gift-list" aria-busy="true" aria-label="Se încarcă">
-      {[0, 1].map((i) => (
-        <li key={i} className="skeleton" style={{ height: 260 }} />
+      {[0, 1, 2].map((i) => (
+        <li key={i} className="skeleton" style={{ height: 360 }} />
       ))}
     </ul>
   );

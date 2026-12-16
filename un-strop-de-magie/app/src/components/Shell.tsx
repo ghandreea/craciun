@@ -126,7 +126,7 @@ export function Shell(props: {
               </select>
             </>
           )}
-          <button className="btn btn-ghost" onClick={() => supabase().auth.signOut()} aria-label="Deconectează-te" title={`Deconectează-te (${user.email})`}>
+          <button className="btn btn-tertiary" onClick={() => supabase().auth.signOut()} aria-label="Deconectează-te" title={`Deconectează-te (${user.email})`}>
             <Icon name="logout" />
           </button>
         </div>

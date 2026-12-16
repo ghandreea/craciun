@@ -79,7 +79,7 @@ export function MyList({ familyId, userId, onChanged, toast }: { familyId: strin
                 ) : (
                   <>
                     <button className="btn" onClick={() => { setEditing(g); setEditorOpen(true); }}><Icon name="edit" /> Editează</button>
-                    <button className="btn btn-ghost" onClick={() => setArchived(g, true)} disabled={busy === g.id}><Icon name="archive" /> Arhivează</button>
+                    <button className="btn btn-tertiary" onClick={() => setArchived(g, true)} disabled={busy === g.id}><Icon name="archive" /> Arhivează</button>
                   </>
                 )
               }
@@ -270,7 +270,7 @@ export function Reservations({ familyId, toast }: { familyId: string; toast: (m:
                   ) : (
                     <button className="btn" disabled={busy === r.reservation_id} onClick={() => setStatus(r, "reserved")}>Încă nu l-am cumpărat</button>
                   )}
-                  <button className="btn btn-ghost" disabled={busy === r.reservation_id} onClick={() => setConfirmCancel(r)}>Anulează rezervarea</button>
+                  <button className="btn btn-tertiary" disabled={busy === r.reservation_id} onClick={() => setConfirmCancel(r)}>Anulează rezervarea</button>
                   {r.gift_archived && <span className="small muted">Cadoul a fost arhivat de {r.owner_name}.</span>}
                   <span className="small muted">Rezervat pe {formatDate(r.reserved_at)}</span>
                 </>

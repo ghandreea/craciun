@@ -230,7 +230,7 @@ function GiftEditorBody({ familyId, userId, gift, onClose, onSaved }: Props) {
                 </button>
               )}
               {hasImage && (
-                <button type="button" className="btn btn-ghost" onClick={removeImage}>
+                <button type="button" className="btn btn-tertiary" onClick={removeImage}>
                   <Icon name="trash" /> Elimină poza
                 </button>
               )}

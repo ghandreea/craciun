@@ -133,7 +133,7 @@ test("acceptance scenarios in the browser", { timeout: 240_000 }, async (t) => {
     assert.equal(Math.round(media.height), 260);
     const icon = await card.locator(".placeholder svg").boundingBox();
     assert.ok(icon.width <= 44 && icon.height <= 44);
-    assert.equal(await A.locator(".gift-list").evaluate((el) => getComputedStyle(el).flexDirection), "column", "single-column list");
+    assert.equal(await A.locator(".gift-list").evaluate((el) => getComputedStyle(el).display), "grid", "grid of photo cards");
     const fit = await A.locator(".gift-card .gift-media img").first().evaluate((el) => getComputedStyle(el).objectFit);
     assert.equal(fit, "contain");
     await A.screenshot({ path: `${SHOTS}/02-desktop-my-list.png`, fullPage: true });

@@ -112,7 +112,7 @@ export function AuthScreen({ inviteToken }: { inviteToken: string | null }) {
             </div>
             <ErrorText>{error}</ErrorText>
             <button className="btn btn-primary btn-block" disabled={busy || code.length < 6}>{busy ? <Spinner label="Se verifică" /> : "Conectează-te"}</button>
-            <button type="button" className="btn btn-ghost btn-block" onClick={() => { setStep("email"); setCode(""); setError(""); }}>Folosește altă adresă</button>
+            <button type="button" className="btn btn-tertiary btn-block" onClick={() => { setStep("email"); setCode(""); setError(""); }}>Folosește altă adresă</button>
           </form>
         )}
       </div>
@@ -208,7 +208,7 @@ export function AcceptInviteStep({ token, user, onJoined, onSkip }: { token: str
         )}
         <button className="btn btn-block" onClick={onSkip}>Continuă fără această invitație</button>
         {error && (
-          <button className="btn btn-ghost btn-block" onClick={() => supabase().auth.signOut()}>
+          <button className="btn btn-tertiary btn-block" onClick={() => supabase().auth.signOut()}>
             <Icon name="logout" /> Conectează-te cu altă adresă
           </button>
         )}
@@ -290,7 +290,7 @@ export function FamilyStep({ user, invitations, onJoined }: { user: User; invita
         <p className="small muted">
           Ai primit un link de invitație? Deschide-l pe acest dispozitiv. Conectat ca {user.email}.{" "}
         </p>
-        <button className="btn btn-ghost" onClick={() => supabase().auth.signOut()}><Icon name="logout" /> Deconectează-te</button>
+        <button className="btn btn-tertiary" onClick={() => supabase().auth.signOut()}><Icon name="logout" /> Deconectează-te</button>
       </div>
     </main>
   );

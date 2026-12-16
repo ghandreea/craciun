@@ -119,7 +119,7 @@ function Reveal({ exchange, onOpenList, onRevealed }: { exchange: Exchange; onOp
         <p className="reveal">{rec.receiver_name}</p>
         <div className="row">
           <button className="btn btn-primary" onClick={() => onOpenList(rec.receiver_id)}><Icon name="list" /> Vezi lista de cadouri</button>
-          <button className="btn btn-ghost" onClick={() => setRec(null)}>Ascunde</button>
+          <button className="btn btn-tertiary" onClick={() => setRec(null)}>Ascunde</button>
         </div>
       </div>
     );
@@ -199,7 +199,7 @@ export function SecretSanta({ familyId, members, isOrganizer, onOpenList, toast 
               ) : isOrganizer ? (
                 <div className="row">
                   <button className="btn btn-primary" onClick={() => setConfirmDraw(x)}><Icon name="shuffle" /> Fă tragerea la sorți</button>
-                  <button className="btn btn-ghost" onClick={() => setConfirmCancel(x)}>Anulează schimbul</button>
+                  <button className="btn btn-tertiary" onClick={() => setConfirmCancel(x)}>Anulează schimbul</button>
                 </div>
               ) : (
                 <p className="small muted">Așteptăm ca organizatorul să facă tragerea la sorți.</p>

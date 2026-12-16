@@ -195,6 +195,21 @@ dialog.modal::backdrop { background: rgba(16, 24, 23, 0.4); }
 .desktop-hidden { display: none; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; z-index: 50; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 0.9rem; max-width: calc(100vw - 32px); }
 
+/* Floating "add gift" button */
+.fab {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; z-index: 40;
+  display: inline-flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 22px 0 26px;
+  border: 1px solid var(--accent-line); border-radius: 999px; cursor: pointer;
+  background: linear-gradient(90deg, var(--accent-soft) 0%, #fff 55%, var(--accent-soft) 100%);
+  color: var(--accent-deep); font: inherit; font-weight: 700; font-size: 1.02rem;
+  box-shadow: 0 10px 28px rgba(143, 11, 33, 0.18), 0 2px 6px rgba(143, 11, 33, 0.12);
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+.fab:hover { box-shadow: 0 14px 34px rgba(143, 11, 33, 0.24), 0 2px 6px rgba(143, 11, 33, 0.14); transform: translateX(-50%) translateY(-1px); }
+.fab .icon { width: 24px; height: 24px; color: var(--accent); }
+body:has(.fab) .layout { padding-bottom: 112px; }
+body:has(.fab) .toast { bottom: 96px; }
+
 /* Bottom navigation (mobile) */
 .bottomnav { display: none; }
 
@@ -215,6 +230,12 @@ dialog.modal::backdrop { background: rgba(16, 24, 23, 0.4); }
   .bottomnav a[aria-current="page"] { color: var(--accent); }
   .bottomnav .icon { width: 22px; height: 22px; }
   .toast { bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .fab { left: auto; right: 16px; transform: none; bottom: calc(80px + env(safe-area-inset-bottom)); width: 60px; height: 60px; min-height: 0; padding: 0; justify-content: center; }
+  .fab:hover { transform: translateY(-1px); }
+  .fab-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .fab .icon { width: 26px; height: 26px; }
+  body:has(.fab) .layout { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
+  body:has(.fab) .toast { bottom: calc(152px + env(safe-area-inset-bottom)); }
   .family-switch { max-width: 150px; }
 }
 

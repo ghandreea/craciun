@@ -104,7 +104,7 @@ test("acceptance scenarios in the browser", { timeout: 240_000 }, async (t) => {
   });
 
   await t.test("automatic import failure keeps the URL and allows a title plus an uploaded image", async () => {
-    await A.getByRole("button", { name: "Adaugă cadou" }).first().click();
+    await A.getByRole("button", { name: /^Adaugă (un )?cadou/ }).first().click();
     const dialog = A.getByRole("dialog");
     await dialog.getByLabel("Link produs").fill("http://127.0.0.1/produs-intern");
     await dialog.getByText("Acest link nu poate fi deschis de server.").waitFor();
@@ -120,10 +120,13 @@ test("acceptance scenarios in the browser", { timeout: 240_000 }, async (t) => {
     await card.locator(".gift-media img").waitFor();
     const src = await card.locator(".gift-media img").getAttribute("src");
     assert.match(src, /\/storage\/v1\/object\/sign\/gift-images\//, "uploaded image is served through a signed URL");
+    const fab = A.locator("button.fab");
+    assert.equal((await fab.innerText()).trim(), "Adaugă un cadou în listă");
+    assert.equal(await fab.evaluate((el) => getComputedStyle(el).position), "fixed");
   });
 
   await t.test("a gift without image shows the neutral placeholder (≤ 44 px icon) in a 260 px container", async () => {
-    await A.getByRole("button", { name: "Adaugă cadou" }).first().click();
+    await A.getByRole("button", { name: /^Adaugă (un )?cadou/ }).first().click();
     const dialog = A.getByRole("dialog");
     await dialog.getByLabel("Titlu").fill("Carte de bucate");
     await dialog.getByRole("button", { name: "Salvează" }).click();

@@ -43,10 +43,13 @@ export function MyList({ familyId, userId, onChanged, toast }: { familyId: strin
     <>
       <div className="page-head">
         <h1>{showArchived ? "Cadouri arhivate" : "Lista mea"}</h1>
-        <button className="btn btn-primary" onClick={() => { setEditing(null); setEditorOpen(true); }}>
-          <Icon name="plus" /> Adaugă cadou
-        </button>
       </div>
+      {!showArchived && active.length > 0 && (
+        <button type="button" className="fab" onClick={() => { setEditing(null); setEditorOpen(true); }}>
+          <span className="fab-text">Adaugă un cadou în listă</span>
+          <Icon name="gift" />
+        </button>
+      )}
       {gifts && gifts.length > 0 && (
         <Toolbar q={q} setQ={setQ} sort={sort} setSort={setSort}>
           {(archived.length > 0 || showArchived) && (

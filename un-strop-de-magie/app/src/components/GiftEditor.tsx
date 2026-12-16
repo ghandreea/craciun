@@ -13,12 +13,15 @@ type Form = {
   image_url: string | null;
   image_path: string | null;
   retailer: string;
+  // Not editable: taken from the product page when the link is imported.
+  price: number | null;
+  currency: string | null;
 };
 
-const empty: Form = { title: "", url: "", image_url: null, image_path: null, retailer: "" };
+const empty: Form = { title: "", url: "", image_url: null, image_path: null, retailer: "", price: null, currency: null };
 
 function fromGift(g: Gift): Form {
-  return { title: g.title, url: g.url ?? "", image_url: g.image_url, image_path: g.image_path, retailer: g.retailer ?? "" };
+  return { title: g.title, url: g.url ?? "", image_url: g.image_url, image_path: g.image_path, retailer: g.retailer ?? "", price: g.price, currency: g.currency };
 }
 
 const MAX_UPLOAD = 5 * 1024 * 1024;
@@ -92,6 +95,8 @@ function GiftEditorBody({ familyId, userId, gift, onClose, onSaved }: Props) {
         image_url: body.image ?? f.image_url,
         image_path: body.image ? null : f.image_path,
         retailer: body.retailer ?? f.retailer,
+        price: typeof body.price === "number" ? body.price : null,
+        currency: typeof body.price === "number" ? body.currency ?? "RON" : null,
       }));
       if (body.image) setFile(null);
       else msg = "Nu am găsit o poză la acest link. Poți încărca una.";
@@ -156,6 +161,8 @@ function GiftEditorBody({ familyId, userId, gift, onClose, onSaved }: Props) {
         image_url,
         image_path,
         retailer: form.retailer.trim() || null,
+        price: form.price,
+        currency: form.price === null ? null : form.currency,
       };
       if (gift && version !== null) {
         const { data, error: err } = await sb.from("gifts").update(row).eq("id", gift.id).eq("version", version).select();

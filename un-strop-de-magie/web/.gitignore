@@ -1,9 +1,0 @@
-node_modules/
-.sites-runtime/
-.wrangler/
-.env*
-.dev.vars*
-outputs/
-
-dist/
-worker/index.js

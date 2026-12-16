@@ -51,7 +51,7 @@ Also in **Authentication → URL Configuration**, set **Site URL** to your deplo
 
 ### 3. Deploy on Vercel
 
-1. Import the GitHub repository in Vercel. Set **Root Directory** to `un-strop-de-magie/app`.
+1. Import the GitHub repository in Vercel. Set **Root Directory** to `app`.
 2. Add environment variables (see `.env.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `NEXT_PUBLIC_AUTH_GOOGLE` (`true` once Google is set up).
 3. Deploy. The free `*.vercel.app` address is enough.
 
@@ -64,7 +64,7 @@ Open the app, sign in, confirm your name and create the family. Then **Invită u
 Requires Node.js 20+ and Docker.
 
 ```sh
-cd un-strop-de-magie/app
+cd app
 npm ci
 npx supabase start          # local Postgres, Auth, Storage and Mailpit (http://127.0.0.1:54324)
 cp .env.example .env.local  # then use the URL and publishable key printed by `supabase start`

@@ -1,6 +1,6 @@
 # Un strop de magie (Supabase version) — rules for this folder
 
-This folder is an independent Next.js app. The root `CLAUDE.md` describes the older localStorage prototype; its "no backend" and design rules do not apply here.
+This folder is the Next.js web app. The iPhone app is in `../ios`.
 
 - Stack: Next.js 16 (App Router), React 19, Supabase (Auth, Postgres with RLS, Storage). npm.
 - All user-facing text is Romanian with correct diacritics. Avoid gendered wording where a neutral phrasing exists.

@@ -66,7 +66,7 @@ export function FamilyAccess({ familyId, members, onInvite, onChanged, toast, re
     <>
       <div className="page-head">
         <h1>Acces familie</h1>
-        <button className="btn btn-primary" onClick={onInvite}><Icon name="userPlus" /> Invită un membru</button>
+        <button className="btn desktop-hidden" onClick={onInvite}><Icon name="userPlus" /> Invită un membru</button>
       </div>
       <ErrorText>{error}</ErrorText>
       <div className="stack-lg">

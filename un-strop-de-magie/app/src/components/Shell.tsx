@@ -86,7 +86,7 @@ export function Shell(props: {
   const selectedMember = others.some((m) => m.user_id === route.member) ? route.member : "all";
 
   const inviteButton = isOrganizer && (
-    <button className="btn btn-primary btn-block" onClick={() => setInviteOpen(true)}>
+    <button className="btn btn-block" onClick={() => setInviteOpen(true)}>
       <Icon name="userPlus" /> Invită un membru
     </button>
   );

@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
 import { formatPrice, retailerOf, safeHref } from "@/lib/text";
-import { Icon } from "./ui";
+import { Icon, Modal } from "./ui";
 
 // Signed URLs for private uploads, cached for their lifetime (1 hour, refreshed at 50 min).
 const signed = new Map<string, { url: string; at: number }>();
@@ -55,19 +55,31 @@ type CardGift = {
   variant: string | null;
 };
 
-export function GiftCard({ gift, owner, status, actions }: { gift: CardGift; owner?: string; status?: ReactNode; actions?: ReactNode }) {
+export function GiftCard({ gift, owner, label, status, actions }: { gift: CardGift; owner?: string; label?: string; status?: ReactNode; actions?: ReactNode }) {
+  const [open, setOpen] = useState(false);
   const href = safeHref(gift.url);
   const shop = retailerOf(gift.url, gift.retailer);
   const price = formatPrice(gift.price, gift.currency);
   return (
     <li className="gift-card">
-      {price && <div className="gift-price-tag"><span className="sr-only">Preț: </span>{price}</div>}
-      <div className="gift-media">
-        <GiftImage imagePath={gift.image_path} imageUrl={gift.image_url} alt={gift.title} />
-      </div>
-      <div className="gift-body">
+      <button type="button" className="gift-open" onClick={() => setOpen(true)} aria-haspopup="dialog">
+        <span className="gift-media">
+          <GiftImage imagePath={gift.image_path} imageUrl={gift.image_url} alt="" />
+        </span>
+        {price && <span className="gift-price-tag"><span className="sr-only">Preț: </span>{price}</span>}
+        {label && <span className="gift-label">{label}</span>}
+        <span className="gift-body">
+          {owner && <span className="gift-owner">{owner}</span>}
+          <span className="gift-title">{gift.title}</span>
+        </span>
+      </button>
+      <Modal title="Detalii cadou" open={open} onClose={() => setOpen(false)}>
+        <div className="detail-media">
+          <GiftImage imagePath={gift.image_path} imageUrl={gift.image_url} alt={gift.title} />
+        </div>
         {owner && <div className="gift-owner">{owner}</div>}
-        <h3 className="gift-title">{gift.title}</h3>
+        <h3 className="detail-title">{gift.title}</h3>
+        {price && <div className="gift-price">{price}</div>}
         {gift.variant && <div className="gift-meta">{gift.variant}</div>}
         {gift.note && <div className="gift-meta">{gift.note}</div>}
         {href && (
@@ -83,7 +95,7 @@ export function GiftCard({ gift, owner, status, actions }: { gift: CardGift; own
             {actions}
           </div>
         )}
-      </div>
+      </Modal>
     </li>
   );
 }

@@ -182,6 +182,9 @@ export function FamilyGifts({ familyId, members, selected, toast, onReserved }: 
     }
   };
 
+  const label = (g: FamilyGift) =>
+    g.availability === "reserved" ? "Rezervat" : g.availability === "reserved_by_me" ? "Rezervat de tine" : g.availability === "purchased_by_me" ? "Cumpărat de tine" : undefined;
+
   return (
     <>
       <div className="page-head">
@@ -208,7 +211,7 @@ export function FamilyGifts({ familyId, members, selected, toast, onReserved }: 
           {gifts && gifts.length > 0 && shown.length === 0 && <p className="muted">Niciun cadou nu se potrivește căutării.</p>}
           {shown.length > 0 && (
             <ul className="gift-list">
-              {shown.map((g) => <GiftCard key={g.id} gift={g} owner={g.owner_name} status={status(g)} />)}
+              {shown.map((g) => <GiftCard key={g.id} gift={g} owner={person ? undefined : g.owner_name} label={label(g)} status={status(g)} />)}
             </ul>
           )}
         </>
@@ -258,6 +261,7 @@ export function Reservations({ familyId, toast }: { familyId: string; toast: (m:
               key={r.reservation_id}
               gift={{ ...r, id: r.gift_id }}
               owner={`Pentru ${r.owner_name}`}
+              label={r.status === "purchased" ? "Cumpărat" : "Rezervat"}
               status={
                 <span className={`badge ${r.status === "purchased" ? "badge-accent" : ""}`}>
                   {r.status === "purchased" ? "Cumpărat" : "Rezervat"} · {r.occasion === "alta" ? r.occasion_label : OCCASIONS[r.occasion]}

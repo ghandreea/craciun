@@ -132,6 +132,16 @@ img { max-width: 100%; }
 .sidebar-link { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; border-radius: var(--radius-sm); color: var(--muted); text-decoration: none; font-weight: 550; font-size: 0.925rem; }
 .sidebar-link:hover { background: var(--surface); color: var(--ink); }
 
+/* Privacy policy and terms */
+.legal-page { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; line-height: 1.6; }
+.legal-page h1 { margin: 16px 0 4px; }
+.legal-page h2 { font-size: 1.1rem; margin: 28px 0 8px; }
+.legal-page ul { padding-left: 20px; }
+.legal-page a, .legal-links a { color: var(--accent-deep); }
+.legal-back { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; font-weight: 600; }
+.legal-links { text-align: center; margin: 0; }
+.legal-links a { display: inline-flex; align-items: center; min-height: 44px; }
+
 /* Toolbar */
 .toolbar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
 .toolbar .search { flex: 1 1 220px; position: relative; }

@@ -5,6 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { errorText, formatDate } from "@/lib/text";
 import type { PendingInvitation } from "@/lib/types";
+import { LegalLinks } from "./LegalPage";
 import { Brand, ErrorText, Icon, Spinner } from "./ui";
 
 export type InvitePreview = { family_name: string | null; invited_by: string | null; email_hint: string | null; state: "pending" | "invalid" | "revoked" | "accepted" | "expired" };
@@ -115,6 +116,7 @@ export function AuthScreen({ inviteToken }: { inviteToken: string | null }) {
             <button type="button" className="btn btn-tertiary btn-block" onClick={() => { setStep("email"); setCode(""); setError(""); }}>Folosește altă adresă</button>
           </form>
         )}
+        <LegalLinks />
       </div>
     </main>
   );
